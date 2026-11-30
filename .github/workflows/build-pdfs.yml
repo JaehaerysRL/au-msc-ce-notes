@@ -170,9 +170,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ! gh release view latest >/dev/null 2>&1; then
+          if ! gh release view latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release create latest \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
               --title "Latest Notes PDFs" \
               --notes "Automatically compiled PDFs (incrementally updated per commit)."
           fi
-          gh release upload latest dist/*.pdf --clobber
+          gh release upload latest dist/*.pdf --repo "${{ github.repository }}" --clobber
