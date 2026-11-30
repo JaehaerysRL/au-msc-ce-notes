@@ -1,0 +1,38 @@
+\chapter{课程导论与知识图谱 / Course Overview}
+
+\section{课程定位与核心问题}
+
+\textbf{Security and Privacy} 关注如何在存在恶意对手（Adversary）与隐私泄露风险的环境中，构建并形式化验证可信的计算与通信系统。整理本课程时，建议始终围绕“\textbf{Threat Model $\rightarrow$ Security Goals $\rightarrow$ Mechanisms $\rightarrow$ Trade-offs}”四步主线拆解每个主题。
+
+\begin{conceptbox}[安全分析的基本前提：Threat Model]
+讨论任何安全或隐私机制之前，必须先界定三件事：
+\begin{enumerate}
+  \item \textbf{Assets \& Goals}：需要保护的核心资产及机密性（Confidentiality）、完整性（Integrity）、可用性（Availability）或隐私目标。
+  \item \textbf{Adversary Capabilities}：攻击者的计算能力、观测范围、是否可主动篡改信道（Dolev-Yao / PPT 等）。
+  \item \textbf{Trust Assumptions}：哪些硬件、协议根或可信第三方（TCB）被假定为不可攻破。
+\end{enumerate}
+\end{conceptbox}
+
+\section{模块规划与笔记索引}
+
+以下表格采用 \texttt{longtblr} 排版，内容增多时可自动跨页并重复表头。
+
+\begin{longtblr}[
+  caption = {Security and Privacy 模块规划 / Module Roadmap},
+  label = {tbl:sp-roadmap},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+}
+\toprule
+模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+\midrule
+Cryptography Foundations & 对称/非对称加密、MAC、签名、零知识证明 & 规约归约与安全假设边界 & Planned \\
+Authentication \& Access & Kerberos、OAuth 2.0/OIDC、RBAC/ABAC & 信任传递与最小权限原则 & Planned \\
+System \& Network Security & 内存安全、TLS、防火墙与入侵检测 & 纵深防御与攻击面收敛 & Planned \\
+Privacy Technologies & $k$-Anonymity、Differential Privacy、MPC & 隐私预算与效用权衡 & Planned \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[跨章学习方法论提示]
+面对新型安全协议或隐私方案时，优先做\textbf{失效模式分析（Failure Mode Analysis）}：假设其中某一项密码学原语或信任假设失效，系统会退化到什么程度？
+\end{methodbox}

@@ -1,0 +1,287 @@
+% ==============================================================================
+% Shared Preamble for AU MSc CE Bilingual Notes & Methodology (Book Style)
+% Engine: XeLaTeX + ctexbook (fontset=fandol for Windows / Linux CI parity)
+% ==============================================================================
+
+\providecommand{\rootdir}{../..}
+
+% ------------------------------------------------------------------------------
+% 1. Page Geometry & Anti-Whitespace Rules
+% ------------------------------------------------------------------------------
+\usepackage[
+  a4paper,
+  top=2.2cm,
+  bottom=2.2cm,
+  left=2.3cm,
+  right=2.3cm,
+  headheight=24pt,
+  headsep=12pt,
+  footskip=22pt
+]{geometry}
+
+% Prevent TeX from stretching vertical gaps between paragraphs/headings to fill pages
+\raggedbottom
+
+% Balanced line spacing & compact paragraph gap
+\linespread{1.22}
+\setlength{\parskip}{0.3em plus 0.1em minus 0.1em}
+
+% Generous float placement to minimize sparse pages or stranded floats
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+
+% ------------------------------------------------------------------------------
+% 2. Fonts & Colors
+% Note: fontset=fandol is passed to ctexbook so Windows TeX Live and Ubuntu CI
+% render identically without relying on proprietary system fonts.
+% ------------------------------------------------------------------------------
+\usepackage[dvipsnames,table]{xcolor}
+
+\definecolor{PrimaryColor}{HTML}{1B365D}   % Deep Navy (Chapters, Concepts)
+\definecolor{AccentColor}{HTML}{2B6CB0}    % Slate Blue (Subsections, Links, Examples)
+\definecolor{MethodColor}{HTML}{1F6F5B}    % Deep Teal (Methodology Callouts)
+\definecolor{InsightColor}{HTML}{9A5B13}   % Warm Ochre (Key Takeaways)
+\definecolor{NeutralBorder}{HTML}{CBD5E1}  % Subtle Rule Gray
+\definecolor{TableHeadBg}{HTML}{EEF2F6}    % Soft Header Tint
+\definecolor{BoxBgLight}{HTML}{F8FAFC}     % Light Box Background
+
+% ------------------------------------------------------------------------------
+% 3. Compact Chapter & Section Hierarchy
+% ------------------------------------------------------------------------------
+\ctexset{
+  chapter = {
+    name = {第,章},
+    number = \arabic{chapter},
+    format = \Large\heiti\bfseries\color{PrimaryColor},
+    nameformat = {},
+    titleformat = {},
+    aftername = {\quad},
+    beforeskip = 8pt,
+    afterskip = 14pt,
+    fixskip = true,
+    pagestyle = plain,
+  },
+  section = {
+    format = \large\heiti\bfseries\color{PrimaryColor},
+    beforeskip = 12pt plus 3pt minus 2pt,
+    afterskip = 6pt plus 2pt,
+  },
+  subsection = {
+    format = \normalsize\heiti\bfseries\color{AccentColor},
+    beforeskip = 9pt plus 2pt minus 2pt,
+    afterskip = 4pt plus 1pt,
+  },
+  subsubsection = {
+    format = \normalsize\heiti\bfseries,
+    beforeskip = 6pt plus 2pt minus 1pt,
+    afterskip = 3pt,
+  }
+}
+
+% Compact lists
+\usepackage{enumitem}
+\setlist{topsep=4pt, itemsep=2pt, parsep=1pt, partopsep=0pt}
+
+% ------------------------------------------------------------------------------
+% 4. Mathematics
+% ------------------------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+% Allow multi-line display equations to break across pages (avoids large bottom gaps)
+\allowdisplaybreaks[2]
+
+\theoremstyle{definition}
+\newtheorem{definition}{定义 / Definition}[chapter]
+\newtheorem{theorem}{定理 / Theorem}[chapter]
+\newtheorem{lemma}{引理 / Lemma}[chapter]
+\newtheorem{proposition}{命题 / Proposition}[chapter]
+
+% ------------------------------------------------------------------------------
+% 5. Breakable Tables (tabularray longtblr + longtable)
+% IMPORTANT: Always use longtblr (or longtable) directly — NEVER wrap inside
+% \begin{table}...\end{table} — so every table breaks cleanly across pages
+% with repeated headers and zero floating-induced whitespace.
+% ------------------------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularray}
+\UseTblrLibrary{booktabs,varwidth}
+
+\DefTblrTemplate{contfoot-text}{default}{（接下页 / Continued on next page）}
+\DefTblrTemplate{conthead-text}{default}{（续 / Continued）}
+
+\SetTblrInner[longtblr]{
+  rowhead = 1,
+  width = \linewidth,
+  rowsep = 3pt,
+  colsep = 6pt,
+  hspan = minimal,
+  row{1} = {bg=TableHeadBg, font=\heiti\bfseries},
+}
+\SetTblrOuter[longtblr]{
+  long,
+}
+
+% ------------------------------------------------------------------------------
+% 6. Breakable Callout Boxes (tcolorbox)
+% ------------------------------------------------------------------------------
+\usepackage[most]{tcolorbox}
+
+\tcbset{
+  breakable,
+  enhanced,
+  before skip=8pt,
+  after skip=8pt,
+  boxrule=0.5pt,
+  leftrule=2.5pt,
+  arc=2pt,
+  top=6pt,
+  bottom=6pt,
+  left=8pt,
+  right=8pt,
+  fonttitle=\heiti\bfseries,
+}
+
+\newtcolorbox{conceptbox}[1][核心概念 / Concept]{
+  colback=BoxBgLight,
+  colframe=PrimaryColor,
+  colbacktitle=PrimaryColor!10!white,
+  coltitle=PrimaryColor,
+  title={#1}
+}
+
+\newtcolorbox{methodbox}[1][方法论提炼 / Methodology]{
+  colback=MethodColor!4!white,
+  colframe=MethodColor,
+  colbacktitle=MethodColor!12!white,
+  coltitle=MethodColor,
+  title={#1}
+}
+
+\newtcolorbox{insightbox}[1][关键洞见 / Key Takeaway]{
+  colback=InsightColor!5!white,
+  colframe=InsightColor,
+  colbacktitle=InsightColor!12!white,
+  coltitle=InsightColor,
+  title={#1}
+}
+
+\newtcolorbox{examplebox}[1][案例分析 / Example]{
+  colback=AccentColor!4!white,
+  colframe=AccentColor,
+  colbacktitle=AccentColor!10!white,
+  coltitle=AccentColor,
+  title={#1}
+}
+
+% ------------------------------------------------------------------------------
+% 7. Graphics, Diagrams & Captions
+% ------------------------------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+% ------------------------------------------------------------------------------
+% 8. Headers & Footers
+% ------------------------------------------------------------------------------
+\usepackage{fancyhdr}
+
+\renewcommand{\chaptermark}[1]{\markboth{\CTEXthechapter\quad #1}{}}
+\renewcommand{\sectionmark}[1]{}
+
+\fancypagestyle{mainnote}{
+  \fancyhf{}
+  \fancyhead[L]{\small\color{gray}\noteshorttitle}
+  \fancyhead[R]{\small\color{gray}\leftmark}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0.4pt}
+  \renewcommand{\headrule}{\hbox to\headwidth{\color{NeutralBorder}\leaders\hrule height \headrulewidth\hfill}}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\small\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\pagestyle{mainnote}
+
+% ------------------------------------------------------------------------------
+% 9. Bibliography (Shared BibLaTeX + Biber)
+% ------------------------------------------------------------------------------
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{\rootdir/bib/references.bib}
+
+% ------------------------------------------------------------------------------
+% 10. Hyperref & PDF Bookmarks (load last)
+% ------------------------------------------------------------------------------
+\usepackage[
+  colorlinks=true,
+  linkcolor=PrimaryColor,
+  citecolor=MethodColor,
+  urlcolor=AccentColor,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+]{hyperref}
+\usepackage{bookmark}
+
+% ------------------------------------------------------------------------------
+% 11. Metadata & Compact Book Title Page Macro
+% ------------------------------------------------------------------------------
+\newcommand{\notetitle}{Course Notes}
+\newcommand{\notesubtitle}{课程笔记与方法论总结}
+\newcommand{\noteshorttitle}{AU MSc CE}
+\newcommand{\notesemester}{Semester 1}
+\newcommand{\noteauthor}{JaehaerysRL}
+\newcommand{\notedate}{\today}
+\newcommand{\noterepo}{https://github.com/JaehaerysRL/au-msc-ce-notes}
+
+\newcommand{\makenotetitle}{
+  \hypersetup{pageanchor=false}
+  \begin{titlepage}
+    \thispagestyle{empty}
+    \vspace*{1.8cm}
+    {\noindent\color{AccentColor}\rule{\linewidth}{1.5pt}}\par
+    \vspace{1.2cm}
+    {\noindent\small\bfseries\color{AccentColor}\MakeUppercase{MSc in Computer Engineering \quad$\cdot$\quad \notesemester}}\par
+    \vspace{0.6cm}
+    {\noindent\Huge\heiti\bfseries\color{PrimaryColor}\notetitle}\par
+    \vspace{0.5cm}
+    {\noindent\Large\kaishu\color{PrimaryColor!85!black}\notesubtitle}\par
+    \vspace{1.0cm}
+    {\noindent\color{NeutralBorder}\rule{\linewidth}{0.8pt}}\par
+    \vspace{1.2cm}
+    \begin{tabular}{@{}ll}
+      \textbf{Author / 作者：} & \noteauthor \\
+      \textbf{Semester / 学期：} & \notesemester \\
+      \textbf{Updated / 更新：} & \notedate \\
+      \textbf{Repository / 仓库：} & \url{\noterepo} \\
+    \end{tabular}
+    \vfill
+    \begin{tcolorbox}[
+      breakable=false,
+      colback=BoxBgLight,
+      colframe=MethodColor,
+      leftrule=2.5pt,
+      boxrule=0.5pt,
+      top=8pt,bottom=8pt,left=10pt,right=10pt
+    ]
+      \small
+      本笔记采用中英混排书稿形式整理：以中文梳理核心直觉、推导脉络与跨课程方法论，保留英文原版专业术语与规范表述。独立代码示例（如适用）存放于仓库对应课程的 \texttt{code/} 目录中。
+    \end{tcolorbox}
+  \end{titlepage}
+  \hypersetup{pageanchor=true}
+}

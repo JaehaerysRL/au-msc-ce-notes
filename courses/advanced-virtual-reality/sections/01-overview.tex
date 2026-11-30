@@ -1,0 +1,31 @@
+\chapter{课程导论与知识图谱 / Course Overview}
+
+\section{课程定位与核心问题}
+
+\textbf{Advanced Virtual Reality} 探讨实时三维渲染管线、空间追踪（Spatial Tracking）、多模态感知交互以及沉浸感（Presence）与眩晕症（Cybersickness）之间的系统权衡。核心主线是\textbf{感知心理学约束 $\times$ 实时计算预算（Frame Budget）}。
+
+\begin{conceptbox}[实时 VR 的硬约束：Motion-to-Photon Latency]
+VR 系统要求端到端的 \textbf{Motion-to-Photon (MTP) Latency} 控制在约 $15\text{--}20\,\mathrm{ms}$ 以内，同时维持高刷新率（$90\,\mathrm{Hz}\text{--}120\,\mathrm{Hz}$）与双目立体一致性，这是理解异步重投影（ATW/ASW）、注视点渲染（Foveated Rendering）等技术的前提。
+\end{conceptbox}
+
+\section{模块规划与笔记索引}
+
+\begin{longtblr}[
+  caption = {Advanced Virtual Reality 模块规划 / Module Roadmap},
+  label = {tbl:avr-roadmap},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+}
+\toprule
+模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+\midrule
+3D Math \& Pipeline & 四元数、视图/投影矩阵、立体渲染、MSAA & 坐标空间变换与精度控制 & Planned \\
+Tracking \& SLAM & IMU 预积分、VIO、6-DoF 姿态估计与漂移校正 & 多传感器融合与误差传播 & Planned \\
+Presence \& Interaction & 空间音频、触觉反馈、Locomotion、Cybersickness & 人因工程与量化评估 & Planned \\
+Optimization & Foveated Rendering、Reprojection、LOD & 延迟掩蔽与感知降采样 & Planned \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[跨章学习方法论提示]
+分析任何 VR 图形或交互优化技术时，明确其利用了人类视觉/前庭系统的哪项\textbf{感知极限（Perceptual Threshold）}，以及该近似在极端运动场景下何时失效。
+\end{methodbox}

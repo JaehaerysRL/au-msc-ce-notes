@@ -1,0 +1,31 @@
+\chapter{课程导论与知识图谱 / Course Overview}
+
+\section{课程定位与核心问题}
+
+\textbf{Software Engineering} 研究如何在需求演化、团队协作与质量约束下，以可控成本设计、构建、验证与演进复杂软件系统~\cite{sommerville2016software}。核心主题在于\textbf{复杂度管理（Managing Complexity）}与\textbf{非功能性质量属性（Quality Attributes）的架构权衡}。
+
+\begin{conceptbox}[架构权衡分析：Quality Attributes Trade-off]
+软件架构不是追求单一指标最优，而是在相互冲突的质量属性之间做出显式权衡：例如 \textbf{Modifiability vs. Performance}、\textbf{Consistency vs. Availability}、以及\textbf{开发速度 vs. 可测试性（Testability）}。
+\end{conceptbox}
+
+\section{模块规划与笔记索引}
+
+\begin{longtblr}[
+  caption = {Software Engineering 模块规划 / Module Roadmap},
+  label = {tbl:se-roadmap},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+}
+\toprule
+模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+\midrule
+Requirements \& Domain & 用例、领域建模（DDD）、非功能需求定量化 & 歧义消除与边界定义 & Planned \\
+Architecture \& Patterns & 分层、事件驱动、微服务、SOLID、耦合/内聚 & 变更隔离与演进成本控制 & Planned \\
+Verification \& Testing & 单元/集成/契约测试、覆盖率、静态分析、CI/CD & 缺陷左移（Shift-Left）与回归防护 & Planned \\
+Process \& Maintenance & Agile、技术债管理、重构策略、可观测性 & 反馈闭环与系统可持续性 & Planned \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[跨章学习方法论提示]
+记录设计模式或架构风格时，切忌只背类图，必须写清它的\textbf{适用前提（Forces）}、\textbf{引入的额外复杂度（Consequences）}，以及在什么规模下属于过度设计（Over-engineering）。
+\end{methodbox}
