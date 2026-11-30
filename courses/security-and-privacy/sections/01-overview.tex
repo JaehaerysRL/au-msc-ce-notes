@@ -1,38 +1,94 @@
-\chapter{课程导论与知识图谱 / Course Overview}
+\chapter{安全与隐私工程导论 / Introduction to Security and Privacy}
 
-\section{课程定位与核心问题}
+\section{安全工程的黄金圈法则与问题域}
 
-\textbf{Security and Privacy} 关注如何在存在恶意对手（Adversary）与隐私泄露风险的环境中，构建并形式化验证可信的计算与通信系统。整理本课程时，建议始终围绕“\textbf{Threat Model $\rightarrow$ Security Goals $\rightarrow$ Mechanisms $\rightarrow$ Trade-offs}”四步主线拆解每个主题。
+构建安全系统的起点并非直接堆砌防火墙、加密算法或口令策略，而是从目的、架构到运维的逐层推演。课程以\textbf{安全中的黄金圈法则（Golden Circle Model in Security）}确立了全书的顶层视角：
 
-\begin{conceptbox}[安全分析的基本前提：Threat Model]
-讨论任何安全或隐私机制之前，必须先界定三件事：
 \begin{enumerate}
-  \item \textbf{Assets \& Goals}：需要保护的核心资产及机密性（Confidentiality）、完整性（Integrity）、可用性（Availability）或隐私目标。
-  \item \textbf{Adversary Capabilities}：攻击者的计算能力、观测范围、是否可主动篡改信道（Dolev-Yao / PPT 等）。
-  \item \textbf{Trust Assumptions}：哪些硬件、协议根或可信第三方（TCB）被假定为不可攻破。
+  \item \textbf{Why（为什么需要安全）}：识别核心资产面临的风险，通过风险管理（Risk Management）界定清晰的安全目标，而不是追求脱离业务语境的“绝对安全”。
+  \item \textbf{How（如何构建安全系统）}：制定高层安全策略（Security Policies），设计企业安全架构、密码协议与技术控制机制，并落实安全的软件规范、自研开发与第三方采购治理。
+  \item \textbf{What（如何持续维持安全）}：在系统全生命周期中执行安全运维（补丁、监控、响应）、人员安全意识与可用性培训，并满足法律法规与社会规范的合规要求。
 \end{enumerate}
-\end{conceptbox}
 
-\section{模块规划与笔记索引}
+在安全事件复盘与取证时，同一逻辑则反转为\textbf{事件调查三问}：发生了什么（\textit{What happened?}）$\rightarrow$ 如何发生的（\textit{How did it happen?}）$\rightarrow$ 为何会在设计与组织层面发生（\textit{Why did it happen?}）。这三问把零散的技术漏洞拉回到工程管理与系统设计的根因。
 
-以下表格采用 \texttt{longtblr} 排版，内容增多时可自动跨页并重复表头。
+\section{核心安全目标：CIA+AA 与数据全态保护}
+
+安全目标通常以经典的 \textbf{CIA 三元组} 为基础，并扩展至工程实践不可或缺的真实性与问责性，合称 \textbf{CIA+AA}~\cite{stallings2024computer}。在现代分布式系统中，这些目标必须同时覆盖\textbf{静态存储数据（Data at Rest）}、\textbf{传输中数据（Data in Transit）}以及\textbf{元数据（Metadata）}——因为即便载荷加密，通信双方、频率与报文长度等元数据仍可能泄露关键业务秘密。
 
 \begin{longtblr}[
-  caption = {Security and Privacy 模块规划 / Module Roadmap},
-  label = {tbl:sp-roadmap},
+  caption = {核心安全目标体系（CIA+AA）与工程语义 / Core Security Objectives},
+  label = {tbl:cia-aa},
 ]{
-  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+  colspec = {Q[l,wd=3.2cm] X[1.3,l] X[1.3,l]},
 }
 \toprule
-模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+安全属性 / Property & 核心定义 / Definition & 工程细分与典型保障机制 \\
 \midrule
-Cryptography Foundations & 对称/非对称加密、MAC、签名、零知识证明 & 规约归约与安全假设边界 & Planned \\
-Authentication \& Access & Kerberos、OAuth 2.0/OIDC、RBAC/ABAC & 信任传递与最小权限原则 & Planned \\
-System \& Network Security & 内存安全、TLS、防火墙与入侵检测 & 纵深防御与攻击面收敛 & Planned \\
-Privacy Technologies & $k$-Anonymity、Differential Privacy、MPC & 隐私预算与效用权衡 & Planned \\
+Confidentiality（机密性） & 防止信息向未授权个体或实体泄露 & 分为\textbf{数据机密性}（加密、访问控制）与\textbf{隐私性}（个体掌控自身信息收集与披露范围的权利） \\
+Integrity（完整性） & 防止信息或系统被未授权篡改或破坏 & 分为\textbf{数据完整性}（HMAC、数字签名）与\textbf{系统完整性}（防止恶意代码/内存破坏篡改预期行为） \\
+Availability（可用性） & 确保授权用户能够及时、可靠地访问与使用系统及数据 & 冗余设计（UPS/多链路/容灾）、抗拒绝服务（DoS）与限流隔离 \\
+Authenticity（真实性） & 确保数据来源、通信实体与声称身份真实可信 & 身份认证（MFA、Kerberos）、消息认证码（MAC）、公钥证书（PKI） \\
+Accountability（问责性） & 实体的所有操作均可唯一追溯到该实体 & 审计日志（SIEM）、数字签名提供的不可否认性（Non-repudiation）与取证机制 \\
 \bottomrule
 \end{longtblr}
 
-\begin{methodbox}[跨章学习方法论提示]
-面对新型安全协议或隐私方案时，优先做\textbf{失效模式分析（Failure Mode Analysis）}：假设其中某一项密码学原语或信任假设失效，系统会退化到什么程度？
+\section{基础术语与 Safety vs. Security 的本质分水岭}
+
+风险与威胁分析依赖一组精确的概念关系~\cite{stallings2024computer}：\textbf{资产（Asset）}是具有价值且需要保护的系统资源、数据或能力；\textbf{脆弱性/漏洞（Vulnerability）}是资产在设计、实现或运维管理中的弱点；\textbf{威胁（Threat）}是威胁源利用漏洞破坏资产安全的潜在可能；\textbf{攻击者/威胁主体（Adversary / Threat Agent）}是实施或意图实施有害活动的主体；\textbf{风险（Risk）}则是威胁利用漏洞产生不良后果的可能性与损失程度的综合度量；\textbf{对策/控制（Countermeasure / Control）}则用于消减漏洞、阻断威胁或降低后果。
+
+\begin{insightbox}[Safety 与 Security 的核心差异：是否存在智能对手]
+\textbf{功能安全（Safety）}防范的是随机硬件故障、自然灾害或无意操作失误，故障往往服从可统计的随机分布；而\textbf{信息安全（Security）}面对的是具备主动推理与自适应能力的\textbf{智能对手（Intelligent Opponent）}。攻击者会主动寻找系统最薄弱的环节与极端输入边界，而非均匀随机地触发故障。同时，两者的边界正在迅速融合：网络攻击（Security 失陷）会直接摧毁物理世界的安全底线（Safety）。
+\end{insightbox}
+
+课程导论通过五起标志性真实事件揭示了现代安全威胁的立体化演进：
+\begin{itemize}
+  \item \textbf{Oldsmar 水厂入侵事件}：攻击者借助远程桌面权限尝试篡改水处理化学药剂配比，说明安全失陷会直接转化为物理生命安全（Safety）危机。
+  \item \textbf{NotPetya（2017）}：基于永恒之蓝（EternalBlue）的勒索蠕虫从乌克兰子公司横向扩散至马士基（Maersk）、DHL 等全球企业，暴露了内部网络平坦化信任的灾难性后果。
+  \item \textbf{SolarWinds Orion（2020）}：攻击者污染上游软件构建与更新流水线，揭示了现代软件供应链一旦失守，下游“信任的更新机制”本身就会沦为攻击投递通道。
+  \item \textbf{CrowdStrike 故障（2024）}：一次缺陷更新导致全球约 800 万台终端蓝屏（BSoD），从反面印证了高权限安全代理自身也是高风险的系统可用性单点。
+  \item \textbf{Allianz Life 社会工程学事件（2025）}：攻击团伙（Scattered Spider）诱骗员工将账号授权给恶意 OAuth 应用，导致超过 100 万客户数据泄露——技术边界再坚固，也会被“人员攻击面”绕过。
+\end{itemize}
+
+\section{防御范式演进：从边界防御到零信任与最小可行安全}
+
+传统的\textbf{边界防御（Perimeter Defense）}常被比作“城堡与护城河”或“鸡蛋模型（Castle \& Egg Model）”：假设内网一切可信、仅在边界堆砌高墙。一旦外部攻击者突破一点（如钓鱼邮件或供应链更新），或内部存在遗留系统（Legacy Systems）未打补丁，内部便毫无防线可言。
+
+现代安全架构因此确立了三项核心演进方向：
+\begin{enumerate}
+  \item \textbf{纵深防御（Defense in Depth / Layering）}：在人员、网络、主机、应用与数据多层设置重叠且相互独立的防护屏障，确保单层失效不至于导致全局崩盘。
+  \item \textbf{零信任架构（Zero-Trust Architecture, ZTA）}：彻底抛弃“位于内网即受信任”的隐式假设，遵循“\textit{Never trust, always verify; assume breach}”，通过持续认证、最小权限与微分段限制横向移动。
+  \item \textbf{人员攻击面与最小可行安全（Minimum Viable Security）}：安全机制如果违背直觉、过度干扰主任务，用户必然寻找变通方式绕过；同时，安全投入必须在“安全团队理想中的完美防护”与“业务方愿意承担成本的防护范围”之间寻找交集，即\textbf{最小可行安全（Minimum Viable Security）}。
+\end{enumerate}
+
+\section{本书稿结构与课程章节映射}
+
+本课程共计 14 讲，为消除讲义间的碎片感并强化知识结构，本书稿将其重组为 7 个逻辑递进的专题章节，并与课程核心教材~\cite{stallings2024computer,ferguson2010cryptography}建立映射：
+
+\begin{longtblr}[
+  caption = {Security and Privacy 课程讲次与本书稿章节映射 / Book Structure Mapping},
+  label = {tbl:sp-book-map},
+]{
+  colspec = {Q[l,wd=2.2cm] X[1.3,l] Q[l,wd=2.5cm] X[1.2,l]},
+}
+\toprule
+本书章节 & 涵盖主题与核心主线 & 对应讲次 & 核心参考文献 \\
+\midrule
+第 1 章 & 黄金圈、CIA+AA、Safety vs. Security、零信任与最小可行安全 & C1, C14 & \cite{stallings2024computer} Ch. 1 \\
+第 2 章 & 风险评估（ISO 27005 / NIST）、风险杠杆、DFD/STRIDE、攻击树与威胁库 & C2, C3 & \cite{stallings2024computer} Ch. 1, 14; \cite{schneier1999attack} \\
+第 3 章 & 企业安全架构（SABSA/TOGAF/CSF）、网络安全与拓扑、防御性编程与供应链 & C4, C5, C6 & \cite{stallings2024computer} Ch. 6, 9--11 \\
+第 4 章 & Reference Monitor、DAC/MAC/RBAC/ABAC、口令/生物识别、联邦身份与 Kerberos & C7, C8 & \cite{stallings2024computer} Ch. 3--4; \cite{sandhu1996rbac,brewer1989chinese} \\
+第 5 章 & 对称/非对称密码、工作模式、哈希与 HMAC、密钥生命周期、PKI、盲签名与 ZKP & C9, C10 & \cite{stallings2024computer} Ch. 2, 20--22; \cite{ferguson2010cryptography} \\
+第 6 章 & 隐私误区、Privacy by Design、8 大策略与战术、Mix-net/Tor、$k$-匿名与差分隐私 & C11 & \cite{cavoukian2009pbd,hoepman2014strategies,sweeney2002kanonymity,dwork2006dp} \\
+第 7 章 & GRC 与安全规划、物理与人事安全、安全可用性与交互原则、全课方法论总览 & C12, C13, C14 & \cite{adams1999users,whitten1999johnny,yee2002guidelines} \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[本章方法论提炼：Why-First 的系统安全切入法]
+在着手任何安全工程设计或论文分析时，切忌直接从具体算法（如“这里用 AES-256”）或单点工具（如“部署 WAF”）出发，而应先沿用黄金圈顺序回答三件事：
+\begin{enumerate}
+  \item \textbf{目标与资产边界}：需要保护的到底是数据本身（静态/传输中）、元数据，还是系统的物理可用性（CIA+AA）？
+  \item \textbf{对手假设}：我们面对的是随机故障（Safety）还是自适应的智能对手（Security）？对手是否已处于边界内部（Assume Breach）？
+  \item \textbf{可行性交集}：所设计的防护机制是否同时落在了技术可实现、业务可承担且用户愿意遵守的“最小可行安全”交集内？
+\end{enumerate}
 \end{methodbox}

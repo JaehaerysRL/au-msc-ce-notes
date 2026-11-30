@@ -1,0 +1,122 @@
+\chapter{密码学原语与密码协议工程 / Cryptography and Protocols}
+
+密码学是现代信息安全的技术基石，但工程实践中最致命的误区是把“使用了某个加密算法”等同于“系统安全”。本章结合课程讲义与两部经典教材~\cite{stallings2024computer,ferguson2010cryptography}，系统梳理从密码原语、工作模式、安全级别换算到协议设计、密钥管理、PKI 及高级密码应用的完整工程脉络。
+
+\section{基本目标、历史原则与密码分析模型（C9）}
+
+在技术边界上，需区分三类“秘密书写（Secret Writing）”：\textbf{隐写术（Steganography）}隐藏秘密消息的\emph{存在性}（如隐形墨水、图片 LSB）；\textbf{代码（Codes）}在词语粒度上用预设代号替换；\textbf{密码（Ciphers）}则在字母或比特粒度上依照公开算法（置换 Transposition 与替代 Substitution）掩盖消息的\emph{含义}。现代密码学主要保障四项保护目标：机密性（覆盖传输中数据与静态存储数据）、完整性（通常由 MAC 提供）、真实性/认证（用户认证与发送者消息认证）以及不可否认性（Non-repudiation，由非对称私钥签名保障）。
+
+\begin{conceptbox}[密码学设计的两条永恒公理]
+\begin{enumerate}
+  \item \textbf{柯克霍夫原则（Kerckhoffs' Principle, 1883）}：任何密码体制的安全性绝不应依赖于算法本身的保密（“靠隐藏算法来安全”一经逆向或泄露便全盘崩溃），而只能依赖于\textbf{密钥的秘密性}。
+  \item \textbf{香农优良密码特征（Shannon, 1949）}：加解密工作量应与保密需求匹配；密钥集与算法应简明无冗余复杂性；实现尽可能简单；错误不应向后蔓延摧毁后续报文；密文体积不应膨胀超过明文。
+\end{enumerate}
+在此基础上，Ferguson、Schneier 与 Kohno~\cite{ferguson2010cryptography} 提出了现代密码工程的核心戒律：\textbf{永远不要自行发明密码原语与协议（Don't roll your own crypto）}，必须依据显式对手模型选用经过长期公开密码分析验证的标准构件。
+\end{conceptbox}
+
+密码分析针对三个攻击面展开：\textbf{攻击密码算法与工作模式}、\textbf{攻击密钥（密钥空间、KDF 派生与密钥管理）}、以及\textbf{攻击密码协议}。在密码分析能力模型上，攻击者能力由弱到强分为四级：\textbf{唯密文攻击（COA）}、\textbf{已知明文攻击（KPA）}、\textbf{选择明文攻击（CPA）}与\textbf{自适应选择明文攻击（Adaptive CPA）}；而在现实对抗中，还存在绕过数学难题的\textbf{橡皮管密码分析（Rubber-hose cryptanalysis，即通过胁迫或收买获取密钥）}。
+
+\subsection{安全级别与两大关键例外}
+
+如果针对某密码系统的最佳已知攻击所需计算量等价于运行该算法 $2^n$ 次，则称其具备 \textbf{$n$-bit 安全级别}。目前 $80\text{-bit}$ 已被视为过低并淘汰，$128\text{-bit}$ 为稳健工业基线，$256\text{-bit}$ 属于高安全级别。然而密钥长度绝不能与安全级别直接划等号，存在\textbf{两大关键例外}：
+\begin{itemize}
+  \item \textbf{哈希函数受限于生日悖论（Birthday Paradox）}：对输出为 $m\text{ bits}$ 的哈希函数，寻找特定原像（Preimage）需要约 $2^m$ 次计算，但寻找\emph{任意一对}碰撞消息（$H(M) = H(M'), M \neq M'$）仅需约 $2^{m/2}$ 次尝试（犹如 23 人群体中出现同生日概率即超过 50\%）。因此，\textbf{哈希输出长度必须至少为目标安全级别的 2 倍}（即 128-bit 安全需要至少 256-bit 哈希，如 SHA-256）。
+  \item \textbf{非对称密码受限于数论亚指数攻击}：因大整数分解（RSA）或模离散对数存在比暴力搜索更快的数学筛法，实现 128-bit 安全级别需要约 3072-bit RSA（工程常选 2048/4096-bit）；相比之下，\textbf{椭圆曲线密码学（ECC）}可以约 256-bit 的紧凑密钥达成等价安全强度。
+\end{itemize}
+
+\section{对称密码、工作模式与非对称密码}
+
+\subsection{一次一密、分组密码与工作模式陷阱}
+
+\textbf{一次一密（One-Time Pad, OTP）}使用与明文等长、真随机且永不复用的密钥流进行逐位异或（$C = P \oplus K$），具有\textbf{信息论安全性（Information-Theoretic Security）}——即使攻击者拥有无限算力也无法破解；但其密钥分发与存储开销极大，难以通用。
+
+工程主力是\textbf{流密码（Stream Ciphers，逐比特/字节生成伪随机密钥流并与明文异或，如 RC4、A5/1）}和\textbf{分组密码（Block Ciphers，按 64/128-bit 固定块变换，如已被 56-bit 暴力破解淘汰的 DES、3DES 以及采用 128/192/256-bit 密钥的 AES）}。处理超过单个分组长度的消息时，工作模式（Modes of Operation）的误用往往比算法本身更致命：
+
+\begin{longtblr}[
+  caption = {分组密码常见工作模式对比与工程警示 / Block Cipher Modes of Operation},
+  label = {tbl:cipher-modes},
+]{
+  colspec = {Q[l,wd=2.5cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+模式 / Mode & 工作机制 & 安全缺陷与使用纪律 \\
+\midrule
+\textbf{ECB}（电子密码本） & 各明文块独立用同一密钥加密 & \textbf{严禁用于多块数据}：相同明文块产生相同密文块，明文统计结构直接泄露（如经典 Tux 企鹅轮廓可见），且易受分组重放/拼接篡改。 \\
+\textbf{CBC}（密文分组链接） & 当前明文块先与前一块密文异或再加密，首块使用 IV & 依赖随机且不可预测的初始向量（IV）；IV 可以公开，但\textbf{同一密钥下绝不可复用 IV}。加密本身仍不防末尾或局部篡改。 \\
+\textbf{CTR}（计数器模式） & 加密 \texttt{Nonce || Counter} 生成密钥流与明文异或 & 加密与解密结构完全对称，天然支持并行计算与随机存取；但 \textbf{Nonce 复用是灾难性的}（直接泄露两份明文的异或）。 \\
+\textbf{CFB / OFB} & 利用移位寄存器与反馈将分组密码转化为流密码 & 可按字节/比特流式处理；其中 OFB 具备错误不扩散特性（单比特信道翻转仅影响对应明文比特），同样严禁 IV/Nonce 复用。 \\
+\bottomrule
+\end{longtblr}
+
+\begin{insightbox}[核心警告：Encryption $\neq$ Integrity!]
+单独使用加密模式（包括 CBC 和 CTR）只能保障机密性，\textbf{绝不自动保障完整性}。攻击者可以翻转密文比特（在 CTR 中精准翻转明文对应比特）或重排分组。工程上必须使用带认证的加密模式（AEAD，如 AES-GCM）或严格遵循 \textit{Encrypt-then-MAC}。
+\end{insightbox}
+
+\subsection{非对称密码、RSA 与语义安全性}
+
+非对称密码体制使用公钥加密、私钥解密（且由公钥推导私钥在计算上不可行），主要依赖大整数因数分解（\textbf{RSA}）或离散对数问题（\textbf{Diffie-Hellman} 模运算及椭圆曲线 \textbf{ECDH}）。在 RSA 中，选取两个大素数 $p,q$，计算模数 $n=pq$ 与 $\phi(n)=(p-1)(q-1)$，挑选与 $\phi(n)$ 互质的加密指数 $e$，利用扩展欧几里得算法求逆元 $d$ 满足 $ed \equiv 1 \pmod{\phi(n)}$；公钥为 $(e,n)$、私钥为 $d$，加解密分别为 $c \equiv m^e \pmod n$ 与 $m \equiv c^d \pmod n$。
+
+非对称密码的计算速度比对称加密慢约三个数量级，因此\textbf{绝不用于直接加密海量业务数据}，而是用于密钥交换与数字签名。同时，教科书式确定性 RSA 不具备\textbf{语义安全性（Semantic Security）}：如果明文空间极小（例如只有 \texttt{YES} / \texttt{NO} 两个候选值），被动窃听者只需用接收方的公开密钥分别加密 \texttt{YES} 和 \texttt{NO}，比对密文即可瞬间破解！因此非对称加密必须引入随机化填充（如 RSA-OAEP）。
+
+\section{哈希函数、MAC 与数字签名}
+
+密码学哈希函数无密钥地将任意长度输入映射为定长摘要（Fingerprint / Digest），需满足三项抗性：\textbf{抗原像性（One-way / Preimage resistance）}、\textbf{抗第二原像性（Second preimage resistance）}以及\textbf{抗碰撞性（Collision resistance）}。由于 MD4、MD5、SHA-0 已彻底攻破且 SHA-1 已发现实用碰撞（需在 2030 年前全面退役），当前应强制选用 \textbf{SHA-2} 或 \textbf{SHA-3}。
+
+在消息认证层面，工程上需精确区分 \textbf{MAC（消息认证码）} 与 \textbf{数字签名（Digital Signatures）}：
+\begin{itemize}
+  \item \textbf{MAC（如 HMAC）}：结合共享秘密密钥 $K$ 与哈希函数计算短标签（如 $\text{HMAC}(K,M)$），同时保证\textbf{数据完整性}与\textbf{来源真实性}；但由于收发双方持有完全相同的共享密钥 $K$，接收方自己也能伪造标签，因此\textbf{MAC 无法向第三方仲裁者证明谁是发送方（不提供抗抵赖性）}。
+  \item \textbf{数字签名}：因非对称私钥运算昂贵，实践中仅对消息哈希摘要签名，即 $\text{Sig} = S(H(M), K_{\text{priv}})$，任何持有公钥 $K_{\text{pub}}$ 的主体均可验证；若哈希函数发生碰撞，攻击者即可用恶意合同替换已签名的合法合同。数字签名可同时提供完整性、公开真实性与\textbf{不可否认性（Non-repudiation）}。
+\end{itemize}
+还需特别注意：\textbf{无论是单独的 MAC 还是数字签名，都无法阻止重放攻击（Replay Attack）}。协议中必须显式绑定新鲜度机制——随机数挑战（Nonce，抗重放但需多一轮交互）、单调序列号（Sequence Number，需维护状态）或同步时间戳（Timestamp，依赖全局时钟同步）。
+
+\section{密码协议分类与密钥全生命周期管理（C10）}
+
+密码协议（Cryptographic Protocols）规定了多方（经典角色包括通信方 Alice/Bob、多方参与者 Charlie/Dave、被动窃听者 Eve、主动攻击者 Mallory 以及可信第三方 Trent）协同调用密码算法与管理密钥的明确无歧义步骤。按对第三方的依赖程度，密码协议可分为三类：
+
+\begin{longtblr}[
+  caption = {三类密码协议的信任假设与工程权衡 / Cryptographic Protocol Classes},
+  label = {tbl:proto-classes},
+]{
+  colspec = {Q[l,wd=2.9cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+协议类别 & 核心工作机制 & 工程优缺点 \\
+\midrule
+仲裁协议（Arbitrated） & 可信第三方（TTP，如公证人/银行/KDC）\textbf{实时且主动}参与每一步交互 & TTP 易成为性能瓶颈、通信延迟源及单点故障（SPOF）。 \\
+裁决协议（Adjudicated） & 拆分为“日常非仲裁交易（留存抗抵赖证据）”与“争议时才介入的裁决协议” & 极大降低对 TTP 的实时依赖与成本，兼顾吞吐量与事后纠纷裁决（依赖数字签名等证据）。 \\
+自执行协议（Self-Enforcing） & 协议逻辑自身保证公平性，任何欺诈会在造成实际损失前被对方当场检测并中止 & \textbf{最理想形式}，无需任何第三方介入（如“一人切蛋糕、另一人先选”原则）。 \\
+\bottomrule
+\end{longtblr}
+
+一次标准的加密通信会话包含三部曲：\textbf{握手阶段}（协商密码套件、完成单向或双向认证并确立会话密钥）、\textbf{正常通信阶段}（对称加密 + MAC/AEAD 保护）、以及\textbf{会话终止}（彻底销毁与清零临时密钥状态）。密钥按职责划分为\textbf{数据/会话密钥（Session Key）}、用于加密保护其他密钥的\textbf{密钥加密密钥（KEK）}以及通过 KDF 派生子密钥的\textbf{主密钥（Master Key）}。
+
+密钥管理（Key Management）覆盖全生命周期的四个脆弱环节：
+\begin{enumerate}
+  \item \textbf{密钥生成}：严禁使用统计学伪随机数生成器（可预测），必须采用基于物理熵的 TRNG、密码学安全 PRNG（CSPRNG）或针对人类口令的慢速 PBKDF。
+  \item \textbf{密钥分发与协商}：对称密码两两通信存在 $\frac{n(n-1)}{2}$ 的密钥数量爆炸与 $2p$ 连带泄露风险，可通过中心化 KDC（如 Kerberos）缓解；现代公网主流则采用\textbf{混合密码系统（Hybrid Cryptosystem）}——用非对称加密或 Diffie-Hellman（DH）协议传输/协商高熵临时对称密钥，再以对称加密处理主体数据。尤为关键的是\textbf{完美前向保密（Perfect Forward Secrecy, PFS）}：采用临时 DH（Ephemeral DH）协商每次会话的独立密钥，即使服务器长期静态私钥未来被攻破，攻击者也无法解密过去截获的历史密文。
+  \item \textbf{密钥存储与零化}：运行期内存中的会话密钥使用完毕后必须立刻显式置零（防止类似 Heartbleed 的越界内存读取泄露）；长期私钥与主密钥应加密存储或隔离在\textbf{硬件安全模块（HSM）}中。
+  \item \textbf{过期与吊销}：私钥一旦泄露，必须立即停用、通知依赖方吊销并重加密受影响数据。
+\end{enumerate}
+
+\section{公钥基础设施（PKI）与高级密码应用}
+
+公钥体制解决了对称密钥的机密分发难题，却引入了\textbf{公钥真实性绑定（All-important Binding Problem）}：攻击者可伪造公钥冒充 Bob。\textbf{公钥基础设施（PKI）}通过受信任的\textbf{证书颁发机构（CA）}签发数字证书解决此问题：Alice 生成公私钥对并自签名证明私钥持有权（Proof of Possession），CA 经带外核验身份后用 CA 私钥签发包含公钥、X.500 唯一标识名（DN：C/SP/L/O/OU/CN 等，但科层命名难以适配游牧或无国籍群体）、有效期（\texttt{Not Before} / \texttt{Not After}）与用途扩展的 \textbf{X.509 证书}。
+
+在信任拓扑上，层级 PKI（Root CA $\rightarrow$ Intermediate CA $\rightarrow$ End Entity，浏览器预置上百个根证书）面临 \textbf{Maurer 信任稀释问题}~\cite{maurer1996pki}：假设信任链上每跳节点的可靠性为 $90\%$，经过 5 级传导后端到端信任度已跌至 $0.9^5 \approx 59\%$；且权限愈向下游愈具体，根权威背书却愈发微弱。去中心化替代方案如 PGP 的\textbf{信任网（Web of Trust）}依赖人际交叉签名，避免了单点 Root CA 垄断，但运维与跨域扩展门槛极高。在证书吊销上，需在\textbf{吊销延迟}、\textbf{依赖方可靠性}与\textbf{系统负载}间权衡：主要手段包括\textbf{CRL（证书吊销列表，其中 \texttt{nextUpdate} 决定了攻击者利用已吊销证书的最大时间窗口）}、在线状态查询（OCSP）以及直接缩短证书有效期（自动过期取代显式吊销）。
+
+\subsection{盲签名、零知识证明与安全电子选举}
+
+为满足匿名支付与电子投票等强隐私且可验证的场景，密码协议发展出多项高阶原语：
+\begin{itemize}
+  \item \textbf{RSA 盲签名（Blind Signatures）}~\cite{chaum1983blind}：Alice 希望在不向签名者 Bob 泄露文件 $M$ 内容的前提下获得 Bob 的合法签名。利用 RSA 乘法同态性，Alice 选真随机盲化因子 $X$ 计算 $M' = M \cdot X^e \pmod n$ 发给 Bob；Bob 签名返回 $M'' = (M')^d \equiv M^d \cdot X \pmod n$；Alice 除以 $X$ 去盲即得有效签名 $M^d$。为防止恶意申请者借盲签名签署非法金额，可结合\textbf{剪切与选择（Cut-and-Choose）}协议：Alice 生成 $n$ 份盲化候选凭证，Bob 随机要求揭盲核验其中 $n-1$ 份，确认合规后再签署最后 1 份。
+  \item \textbf{零知识证明（Zero-Knowledge Proofs, ZKP）}：证明者（Prover）在不透露秘密本身任何信息的前提下，让验证者（Verifier）确信自己掌握该秘密（如“阿里巴巴与四十大盗的洞穴寓言”）。通过多轮随机质询–应答，欺诈成功的概率随轮数呈指数级衰减至零。
+  \item \textbf{安全电子选举（Secure Elections）}：结合盲签名与公钥加密，既可验证选民资格、防止重复投票与篡改，又能彻底切断“选民身份”与“具体选票内容”之间的可关联性。
+\end{itemize}
+
+\begin{methodbox}[本章方法论提炼：密码学工程的四道防线]
+\begin{enumerate}
+  \item \textbf{先定义保护目标，再选原语}：分清“防偷看（Encryption）”“防篡改（MAC/AEAD）”“防抵赖（Digital Signature）”与“防重放（Nonce/Seq/Timestamp）”，绝不期待加密自动带来完整性，也不期待 MAC 自动带来不可否认性。
+  \item \textbf{用安全级别思维倒推参数}：根据生日界，对称密钥选 $128\text{-bit}$ 时，哈希至少选 $256\text{-bit}$，RSA 需 $2048\text{--}4096\text{-bit}$，且始终避免 ECB 与可复用 Nonce/IV。
+  \item \textbf{用密钥分离与前向保密控制爆炸半径}：严格隔离会话密钥、KEK 与主密钥；在协议层优先采用带 PFS 的临时密钥协商，并让协议尽量趋向自执行或裁决式而非单点实时仲裁。
+\end{enumerate}
+\end{methodbox}

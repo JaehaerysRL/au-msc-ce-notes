@@ -1,0 +1,81 @@
+\chapter{安全治理、安全可用性与全课方法论总览 / Governance, Usability and Synthesis}
+
+前面五章聚焦风险分析、架构防御、身份管理、密码协议与隐私工程；最后一章则回归“组织与人”两大决定性变量——因为再精密的技术防线，若缺乏清晰的治理规划、物理环境保障以及符合人类认知的可用性设计，最终都会在现实运营中失效。
+
+\section{安全治理、风险控制与安全规划（C12）}
+
+基于风险的安全必须通过三类互补的\textbf{安全控制（Security Controls）}来落地~\cite{stallings2024computer}：\textbf{管理控制（Management Controls）}负责制定安全策略、规划、标准与指南；\textbf{运维控制（Operational Controls）}确保日常安全流程的一致执行；\textbf{技术控制（Technical Controls）}涵盖底层的系统防护、密钥管理、通信保护、IAM、入侵检测与恢复（按功能分为预防性、检测与恢复以及支持性三类）。组织通过“\textbf{风险排序（审查 Risk Register）$\rightarrow$ 风险响应（选定策略、评估并实施控制）$\rightarrow$ 风险监控}”的三步闭环维持控制有效性。
+
+安全管理包含四大核心领域：\textbf{安全规划（Security Planning）}、\textbf{安全策略制定与执行（Policy Definition \& Enforcement）}、\textbf{物理安全（Physical Security）}与\textbf{风险分析（Risk Analysis）}。其中，安全规划以业务\textbf{安全需求（Requirements）}为输入，受高层\textbf{安全策略（Constraints）}约束，借助技术\textbf{控制机制（Mechanisms）}输出可落地的\textbf{安全计划（Security Plan）}（包含总体目标、系统基线 Baseline、需求清单、推荐控制、明确问责归属、分阶段时间表与演进期持续警惕机制）。
+
+\begin{conceptbox}[优质安全策略与安全需求的质量标尺]
+制定有效安全策略的首要前提是\textbf{高层管理者的坚定支持（“Walk the talk”）}——当安全要求与业务效率冲突时，管理层是最终仲裁者与预算审批者。一份能真正落地的安全策略必须满足四大特征：\textbf{全面性（Coverage）}、\textbf{持久性（Durability）}、\textbf{现实性（Realism）}与\textbf{实用性（Usefulness）}；其背后的安全需求则需满足正确性、一致性、完备性、现实性、必要性、可验证性与可追溯性七项标准。
+\end{conceptbox}
+
+\subsection{物理安全、运维审计与人力资源安全}
+
+物理与环境控制常是被软件工程师忽视的“范围之外（Out of Scope）”盲区，包括：
+\begin{itemize}
+  \item \textbf{自然灾害与水火威胁}：缓发自然洪水尚可提前筑堤转移，而突发水管爆裂难以预防；火灾发生极快，且水基灭火往往引发次生水灾与烟雾损毁。
+  \item \textbf{电力、通信冗余与数据中心分级}：部署 \textbf{UPS（不间断电源）} 配合\textbf{备用发电机}与电涌保护器保障可用性；多 ISP 冗余时需警惕最后一公里物理环路可能共享同一底层运营商线路。数据中心可靠性分为 \textbf{Tiers I–IV}，从无冗余单路径逐步提升至全故障隔离容错（单点故障下仍提供满额 $N$ 容量）。
+  \item \textbf{防盗窃、物理截获与介质销毁}：移动设备强制全盘加密（如 BitLocker）；纸质敏感件碎纸或焚烧，磁性存储介质需多次覆写并物理粉碎或消磁（Degaussing），高密级场景防范电磁泄漏（Tempest）。
+  \item \textbf{岗位职责、事件响应与 X.816 审计}：权限职责从普通员工、本地/企业管理员（最小权限、季度审查）、IT 运维逐层汇聚至 CISO 与网络安全专业团队（参考 ENISA 12 类技能角色）。事件响应依托事先按威胁模型编制的 \textbf{SOPs / Playbooks / Runbooks} 与事后复盘机制；审计遵循 \textbf{X.816 安全审计与警报模型}（事件甄别器将普通日志归档与紧急告警分流处理）及 ISO 27002 建议监控域。
+  \item \textbf{人力资源全生命周期}：入职前背景审查与明确职责；在职期落实最小权限、职责分离与双人操作（避免过度依赖单一关键人员）；离职时\textbf{立即撤销全部物理与 IT 权限、回收设备并排查遗留后门}。面向员工的能力建设区分三层：\textbf{安全意识（Awareness，解决“是什么 What”，如海报短视频）}、\textbf{安全培训（Training，解决“怎么做 How”，如演练实验）}与\textbf{安全教育（Education，解决“为什么 Why”，如深度研讨与背景研究）}。
+\end{itemize}
+
+\section{安全可用性与安全交互设计（C13）}
+
+长期以来安全界普遍存在“\textbf{不便 = 安全（Inconvenience = Security）}”的刻板印象，当机制失效时习惯性责怪“键盘前的笨蛋（The nut at the keyboard）”，在脑海中“臆造理想用户（Invent the user）”而非“发现真实用户（Discover the user）”。然而 91\% 的网络攻击始于钓鱼邮件，如果规则（如“不要点击任何邮件链接”）与员工本职工作直接冲突，用户必然会绕过。正如二战 B-17 轰炸机因起落架与襟翼拨杆外观位置雷同导致飞行员频繁误操作坠机的经典教训所示：\textbf{必须让形式追随功能（Let Form Follow Function）}，停止把用户当作敌人~\cite{adams1999users}。
+
+\subsection{不可用安全的双重代价与三大不合规原因}
+
+不可用的安全不仅浪费巨额生产力（\textbf{Costs Money}），更会直接反噬安全（\textbf{Costs Security}）~\cite{herley2014more}：
+\begin{itemize}
+  \item \textbf{金钱与时间代价}：用户时间不是免费资源（例如 2008 年丹麦 Gentofte 医院心脏病房医生每周仅登录系统就耗费 37 小时）；打断主任务的认证与警告还会带来高昂的上下文\textbf{重启成本（Re-start cost）}，长期引发员工转用不受控的“影子 IT”乃至人才流失。
+  \item \textbf{安全反噬与三大不合规原因}：脱离实际的规则迫使用户把密码贴在显示器上或采用极简变形。分析不合规行为需精准区分三类成因：（1）\textbf{不能合规（Can't comply）}——规则导致本职任务根本无法完成，须彻底移除或重构；（2）\textbf{能合规但不愿合规（Could comply but won't）}——摩擦与精力成本过高，须通过交互优化降低摩擦；（3）\textbf{能合规且愿意合规（Can and do comply）}——可作为组织安全设计的参考样板。此外，笼统或充满技术行话的安全弹窗会迅速制造\textbf{警告疲劳（Warning Fatigue）}，使习惯性违规噪音掩盖真正的恶意攻击。
+\end{itemize}
+
+\subsection{Whitten \& Tygar 定义、PGP 5.0 实证与 Yee 十大交互原则}
+
+Whitten 与 Tygar~\cite{whitten1999johnny} 指出安全软件之所以比普通软件更难做可用，源于五大固有属性：\textbf{谷仓门属性（The barn door property，秘密一旦泄露无法收回）}、\textbf{最薄弱环节属性}、\textbf{无动机用户属性（安全永远只是次要目标）}、\textbf{抽象属性（公私钥等抽象概念远离日常直觉）}以及\textbf{缺乏反馈属性}。因此，安全软件可用性的\textbf{操作性定义}为：预期用户能够（1）可靠地意识到需要执行的安全任务；（2）弄清楚如何成功执行；（3）不会犯下危险的错误；且（4）对界面感到足够舒适并愿意持续使用。
+
+在著名的 \textbf{PGP 5.0 实证评估}中~\cite{whitten1999johnny}，由于界面隐喻混乱（未区分加解密所用公钥/私钥、“鹅毛笔”签名图标与钥匙割裂、收件人列表中不同类型密钥均被画成人头），实验结果\textbf{仅有 1/3 的受试者成功签名并加密邮件，高达 1/4 的受试者意外泄露了私钥或发送了未加密明文}。这证明通用 UI 标准无法支撑安全软件，系统必须通过清晰的\textbf{系统映像（System Image）}将\textbf{设计者模型（Design Model）}无损传递给\textbf{用户心智模型（User Model）}。
+
+为此，Ka-Ping Yee~\cite{yee2002guidelines}（以最小权限原则为起点）提出了\textbf{安全交互设计十大原则}：
+
+\begin{longtblr}[
+  caption = {Ka-Ping Yee 安全交互设计十大原则与用户信心映射 / Secure Interaction Design},
+  label = {tbl:yee-principles},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.1,l]},
+}
+\toprule
+交互原则 / Principle & 核心设计要求 & 对应的用户安全信心 \\
+\midrule
+1. 最小阻力路径（Path of Least Resistance） & 最自然、最省力的操作路径必须同时是最安全的（默认安全、个性化抵消认证摩擦） & 我不会主动选择把事情变不安全 \\
+2. 恰当的边界（Appropriate Boundaries） & 界面应暴露并强制执行对用户而言真正重要的对象边界区分 & 我能区分对我而言重要的事物 \\
+3. 显式授权（Explicit Authorization） & 权限只能通过用户的明确动作委派，绝不隐式静默授信 & 事物不会自己变得不安全 \\
+4. 可见性（Visibility） & 当前生效的安全策略与权限状态必须随时清晰可查 & 我能知道当前系统是否安全 \\
+5. 可撤销性（Revocability） & 只要技术可行，应让用户能够轻松一键收回已委派的权限 & 我能让系统变得更安全 \\
+6. 预期能力（Expected Ability） & 绝不误导用户以为“系统做不到的安全保证是可以实现的” & 我清楚能做什么、不能做什么 \\
+7. 可信路径（Trusted Path） & 提供不可被恶意应用伪造的安全通信通道（如内核安全中断） & 系统能保护我不被欺骗 \\
+8. 可识别性（Identifiability） & 不同对象与危险动作具有不可伪造且易于区分的视觉表现 & 系统能保护我不被欺骗 \\
+9. 表达力（Expressiveness） & 允许用户无需费力即可准确定义贴合自身目标的安全策略 & 我能告诉系统我想要什么 \\
+10. 清晰性（Clarity） & 任何操作的安全后果必须在用户\textbf{执行动作之前}清晰呈现 & 我清楚自己正在命令系统做什么 \\
+\bottomrule
+\end{longtblr}
+
+\section{全课方法论总览（C14 Recapitalisation）}
+
+综合 Security and Privacy 全部 14 讲的知识脉络，可提炼出六条贯穿安全工程、系统架构与研究写作的跨学科元方法论（Meta-Methodologies），作为连接本课程与全局方法论书稿的桥梁：
+
+\begin{methodbox}[Security and Privacy 六大核心工程元方法论]
+\begin{enumerate}
+  \item \textbf{语境与风险先行（Context \& Risk First）}：一切安全控制必须从业务上下文、资产价值、Threat Model 与 Risk Leverage 出发；没有威胁模型的安全方案是无靶之矢，脱离风险杠杆的投入是无效堆砌。
+  \item \textbf{假定已被攻陷与纵深防御（Assume Breach \& Defense-in-Depth）}：默认初始边界会被突破，依靠“瑞士奶酪”多层独立屏障（DMZ、零信任微分段、Prevent–Detect–React、最小权限）延缓并锁死横向移动与爆炸半径。
+  \item \textbf{对抗性概率分布思维（Adversarial Probability Distribution）}：停止假设输入、网络信道或第三方依赖是善意的；攻击者专挑极端边界，唯有依靠规范化、白名单、参数化、安全默认与不可信边界校验方能立于不败之地。
+  \item \textbf{关注点分离与信任最小化（Separation of Concerns \& Trust Minimization）}：将标识符与认证凭据分离，将策略执行（PEP）与策略决策（PDP）分离，将会话密钥与主密钥分离；在协议设计上尽量追求“自执行 > 裁决 > 实时单点仲裁”。
+  \item \textbf{形式化与密码学纪律（Cryptographic \& Formal Discipline）}：绝不自研密码原语；牢记安全级别与生日碰撞界（$2^{n/2}$）；分清加密（机密性）、MAC（完整性）与签名（抗抵赖）；把时间新鲜度与元数据（Metadata）保护视为一等公民。
+  \item \textbf{以人为本的最小可行安全（Human-Centered Minimum Viable Security）}：安全永远是用户的次要目标；只有让“最省力的路径就是最安全的路径”，并在业务愿景与完美安全之间找到平衡交集，安全系统才能在真实世界中长期存续。
+\end{enumerate}
+\end{methodbox}

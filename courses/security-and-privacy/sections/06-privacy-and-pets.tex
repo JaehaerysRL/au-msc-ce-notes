@@ -1,0 +1,122 @@
+\chapter{隐私工程与隐私增强技术 / Privacy Engineering and PETs}
+
+隐私不是安全的附属品，也绝非与安全或系统功能零和博弈的对立面。本章结合法律原则、系统工程框架与数学匿名化方法，梳理如何将抽象的隐私诉求（Privacy Requirements）系统性地工程化落地。
+
+\section{破除隐私迷思与法律框架基础（C11）}
+
+推动现代工程团队重视隐私的三大现实驱动力包括：\textbf{法规强制要求}（如 GDPR 明确规定的“默认隐私与设计隐私”法定义务）、\textbf{公众对数据滥用的高度关切}，以及\textbf{差异化市场竞争优势}。在法理上，需区分\textbf{尊重隐私权（Right to Respect for Privacy，强调个体对身体、居所、通信及个人数据的自主掌控）}与\textbf{数据保护权（Right to Data Protection，约束控制者必须具备合法依据、透明告知目的与期限、保障访问删除权并通报泄露）}。
+
+然而工程落地常受阻于八个广为流传的错误认知，Jaap-Henk Hoepman 将其总结为\textbf{隐私八大误区（8 Privacy Myths）}~\cite{hoepman2023myths}：
+\begin{enumerate}[label=(\arabic*)]
+  \item “我们根本没收集个人数据”；
+  \item “反正互联网时代早已没有隐私，认命吧”；
+  \item “只要没做见不得人的事就无需隐藏”；
+  \item “这只是元数据（Metadata），不算隐私”；
+  \item “业务必须时刻搞清你是谁”；
+  \item “数据放在我们服务器里绝对安全”；
+  \item “隐私与安全是零和博弈，二选一”；
+  \item “隐私保护技术上太难实现”。
+\end{enumerate}
+
+\begin{examplebox}[物理传感器数据何时成为 PII？—— Climify 教室监测案例与目的感知访问控制]
+校园环境监测系统 \textbf{Climify} 采集教室的噪音分贝（dB）、温度、$CO_2$ 浓度与空气湿度。单看原始物理数值似乎不涉及个人身份信息（PII）；然而一旦将 $CO_2$ 突变与噪音曲线同课表、班级花名册或出勤记录交叉关联，即可反推出特定教师或小班学生的在场状态与课堂行为模式。因此，\textbf{PII 不是数据的静态标签，而是数据在特定上下文与外部辅助信息结合下的可识别风险}。应对之道包括：（1）确立明确的法律依据（如保障教学环境的法定义务与比例原则）及数据抽象层；（2）引入\textbf{目的感知访问控制（Purpose-Aware Access Control）}——系统不仅核验“谁有权限”，更强制匹配数据“收集目的”与调用者的“访问目的”（例如临床治疗与医学研究之间的严格目的隔离）。
+\end{examplebox}
+
+\section{Privacy by Design（PbD）七大原则}
+
+Ann Cavoukian 提出的\textbf{设计保障隐私（Privacy by Design, PbD）}~\cite{cavoukian2009pbd} 确立了面向全生命周期的系统工程准则：
+\begin{enumerate}
+  \item \textbf{主动预防而非被动补救}（Proactive not Reactive）：在侵害发生前通过设计与评审预判并消除隐患。
+  \item \textbf{默认隐私（Privacy as the Default Setting）}：即便用户不做任何手动配置，系统也默认提供最高隐私保护；涵盖目的明确（Purpose Specification）、限制收集（Collection Limitation）、数据最小化（Data Minimization）与严格的使用/留存/披露限制（过期安全销毁）。
+  \item \textbf{将隐私嵌入设计中}（Embedded into Design）：将隐私作为核心非功能性架构属性而非事后外挂补丁，并在设计期开展隐私影响评估（PIA）。
+  \item \textbf{正和博弈的全面功能性}（Full Functionality — Positive-sum）：打破“隐私 vs. 功能/安全”对立思维，在同时满足业务合法目标的前提下最大化隐私。
+  \item \textbf{端到端全生命周期安全}（End-to-End Security）：从采集、传输、存储、加工到彻底销毁，全程保障 CIA。
+  \item \textbf{可见性与透明度}（Visibility and Transparency）：公开数据处理规则、明确问责主体并确保第三方合规可查。
+  \item \textbf{以用户为中心}（Respect for User Privacy）：提供自由且清晰的知情同意、访问纠错与撤销撤回入口。
+\end{enumerate}
+
+\section{Hoepman 八大隐私设计策略与战术}
+
+为架起“PbD 抽象原则”与“软件架构设计”之间的桥梁，Hoepman~\cite{hoepman2014strategies} 提出了\textbf{八大隐私设计策略（Privacy Design Strategies）}，如图~\ref{fig:hoepman-strategies} 所示，明确划分为\textbf{面向数据处理的技术策略（前 4 项）}与\textbf{面向主体与合规问责的流程策略（后 4 项）}：
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.5cm,
+  strat/.style={draw=MethodColor, fill=MethodColor!7!white, rounded corners=2pt, minimum width=2.2cm, minimum height=0.62cm, align=center, font=\scriptsize\bfseries},
+  pstrat/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=2.2cm, minimum height=0.62cm, align=center, font=\scriptsize\bfseries},
+  role/.style={draw=AccentColor, fill=AccentColor!10!white, rounded corners=2pt, minimum width=2.4cm, minimum height=0.6cm, align=center, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=1.8mm]}, semithick}
+]
+  \node[font=\scriptsize\color{gray}] at (-2.6, 2.35) {降低暴露/关联概率};
+  \node[font=\scriptsize\color{gray}] at (2.6, 2.35) {降低侵权影响与粒度};
+
+  \node[strat] (sep) at (-3.8, 1.75) {SEPARATE};
+  \node[strat] (hid) at (-1.4, 1.75) {HIDE};
+  \node[strat] (abs) at (1.4, 1.75) {ABSTRACT};
+  \node[strat] (min) at (3.8, 1.75) {MINIMIZE};
+
+  \node[role] (ctrl) at (0, 0.75) {Data Controller（控制者）};
+
+  \node[pstrat] (dem) at (-3.4, -0.35) {DEMONSTRATE\\[-2pt]{\tiny 面向监管机构}};
+  \node[pstrat] (enf) at (0, -0.35) {ENFORCE\\[-2pt]{\tiny 制度与策略执行}};
+  \node[pstrat] (inf) at (2.2, -0.35) {INFORM\\[-2pt]{\tiny 面向数据主体}};
+  \node[pstrat] (ctl) at (4.6, -0.35) {CONTROL\\[-2pt]{\tiny 主体自主控制}};
+
+  \draw[arr] (ctrl) -- (sep);
+  \draw[arr] (ctrl) -- (hid);
+  \draw[arr] (ctrl) -- (abs);
+  \draw[arr] (ctrl) -- (min);
+  \draw[arr] (ctrl) -- (dem);
+  \draw[arr] (ctrl) -- (enf);
+  \draw[arr] (ctrl) -- (inf);
+  \draw[arr] (ctrl) -- (ctl);
+\end{tikzpicture}
+\captionof{figure}{Hoepman 八大隐私设计策略分类架构 / Privacy Design Strategies}
+\label{fig:hoepman-strategies}
+\end{center}
+
+\begin{longtblr}[
+  caption = {八大隐私设计策略与工程落地战术矩阵 / Privacy Strategies and Tactics},
+  label = {tbl:privacy-tactics},
+]{
+  colspec = {Q[l,wd=3.2cm] Q[l,wd=1.8cm] X[1.6,l]},
+}
+\toprule
+策略 / Strategy & 所属维度 & 具体落地战术（Tactics） \\
+\midrule
+\textbf{MINIMIZE}（最小化） & 数据处理 & \texttt{EXCLUDE}（排除/Opt-out）、\texttt{SELECT}（白名单精选）、\texttt{STRIP}（剥离多余字段与元数据）、\texttt{DESTROY}（过期彻底销毁） \\
+\textbf{HIDE}（隐匿） & 数据处理 & \texttt{RESTRICT}（严格访问控制）、\texttt{MIX}（混洗网络破坏关联）、\texttt{OBFUSCATE}（强加密/混淆）、\texttt{DISSOCIATE}（切断分片与时序关联） \\
+\textbf{SEPARATE}（分离） & 数据处理 & \texttt{DISTRIBUTE}（分布式分区存储避免集中全貌）、\texttt{ISOLATE}（独立隔离各处理域与隐私区） \\
+\textbf{ABSTRACT}（抽象） & 数据处理 & \texttt{SUMMARIZE}（聚合特征取代原始明细）、\texttt{GROUP}（粗粒度分组，如邮编前缀、年龄段） \\
+\textbf{INFORM}（知情） & 流程问责 & \texttt{SUPPLY}（完整隐私声明）、\texttt{NOTIFY}（变更与泄露及时通知）、\texttt{EXPLAIN}（用通俗图示如 Privacy Icons 解释规则） \\
+\textbf{CONTROL}（控制） & 流程问责 & \texttt{CONSENT}（自由明确同意）、\texttt{CHOOSE}（细粒度勾选）、\texttt{UPDATE}（校准更新）、\texttt{RETRACT}（撤回与被遗忘权） \\
+\textbf{ENFORCE}（执行） & 流程问责 & \texttt{CREATE}（建立内部合规策略）、\texttt{MAINTAIN}（随功能迭代持续审查）、\texttt{UPHOLD}（执行分布式使用控制 DUC） \\
+\textbf{DEMONSTRATE}（证明） & 流程问责 & \texttt{LOG}（不暴露明文的合规日志）、\texttt{AUDIT}（常规审计追踪）、\texttt{REPORT}（定期合规评估报告） \\
+\bottomrule
+\end{longtblr}
+
+\section{交互隐私光谱与匿名通信}
+
+Ian Goldberg 提出的\textbf{匿名性滑块（The Nymity Slider）}刻画了交互实体标识度的连续光谱：从强绑定现实身份的\textbf{实名识别（Verinymity}，如身份证、SSN、信用卡），到跨会话可关联但隐去真实姓名的\textbf{持久化假名（Persistent Pseudonymity）}，再到无需实名但多次消费可被商户串接的\textbf{可链接匿名（Linkable Anonymity}，如预付费卡、积分卡），直至最高保护等级的\textbf{不可链接匿名（Unlinkable Anonymity}，如纯现金支付与匿名重发系统）。
+
+在 Alice 与 Bob 通信及窃听者 Mallory 介入的场景下，隐私增强技术（PETs）主要防御三类核心威胁：防止接收方 Bob 直接识别 Alice（\textbf{Identification}）、防止 Bob 将多次交易关联为同一人（\textbf{Unlinkability}）、以及防止第三方 Mallory 通过网络拓扑或时序观测 Alice 与 Bob 的通信关系（\textbf{Unobservability / 元数据防关联}）。工程上的经典实现是 David Chaum 提出的\textbf{混淆网络（Mix-Networks）}~\cite{chaum1981untraceable} 与现代洋葱路由系统 \textbf{Tor}：通过在多跳节点间嵌套多层加密、统一报文大小（Padding）并随机打乱转发时序，使被动流量分析者无法将入口流量与出口流量配对。
+
+\section{数据集匿名化、重标识风险与差分隐私}
+
+公开发布统计或研究数据集时，仅抹去姓名、身份证号等直接标识符（Direct Identifiers）远远不够。1997 年，MIT 学生 Latanya Sweeney 将马萨诸塞州公开的“去标识”医疗保险记录与仅花 20 美元购买的选民登记册交叉连接，\textbf{仅凭“邮政编码 + 出生日期 + 性别”三个准标识符（Quasi-identifiers）就从 54,000 人中唯一精准锁定了时任州长 William Weld 的病历}。这一里程碑事件证明了高维关联与外部辅助数据下的重标识（Re-identification）威力。
+
+为此，数据集隐私保护演进了两代技术路线：
+\begin{enumerate}
+  \item \textbf{基于等价类的句法匿名化}：\textbf{$k$-匿名（$k$-Anonymity）}~\cite{sweeney2002kanonymity} 通过抑制（Suppression）与泛化（Generalization）确保每条记录在准标识符上至少与 $k-1$ 条其他记录不可区分；但其仍易遭受\textbf{同质性攻击}（若同一等价类内所有人患同一种病则直接泄露）与\textbf{背景知识推理攻击}。后续衍生出要求等价类内敏感属性至少包含 $l$ 种分布的 \textbf{$l$-多样性（$l$-Diversity）} 以及要求等价类分布贴近全局分布的 \textbf{$t$-贴近度（$t$-Closeness）}，但在高维数据下依然面临效用崩塌与外部知识组合攻击。
+  \item \textbf{数学严格可证的差分隐私（Differential Privacy, DP）}~\cite{dwork2006dp}：不再假设攻击者掌握多少外部辅助知识，而是通过向统计查询结果注入受控随机噪声，保证任意仅相差一条个体记录的相邻数据集 $D, D'$（$\|D - D'\|_1 = 1$）在随机算法 $A$ 下产生同一输出集合 $S$ 的概率几乎不可区分：
+  $$\Pr[A(D) \in S] \le e^{\varepsilon} \cdot \Pr[A(D') \in S]$$
+  其中隐私预算 $\varepsilon$ 严格量化了单个个体加入或退出数据集对最终输出分布的最大影响上界。
+\end{enumerate}
+
+\begin{methodbox}[本章方法论提炼：隐私工程的三条操作准绳]
+\begin{enumerate}
+  \item \textbf{把元数据与准标识符视同 PII}：设计任何遥测、传感器或日志系统时，提前追问“若与公开课表/社工库/时间戳做 Join，这些看似无害的物理量或元数据能否反推个人行为？”
+  \item \textbf{先结构化消减，再数学脱敏}：优先使用 \texttt{MINIMIZE}（不收集或立刻剥离）与 \texttt{SEPARATE}（物理/逻辑解耦身份与业务数据），再对必须留存的分析数据应用 \texttt{HIDE} 与 \texttt{ABSTRACT}（如差分隐私），而不是先全量收集再寄希望于事后“去标识化”。
+  \item \textbf{正和思维落地 PbD}：借助目的感知访问控制与 \texttt{INFORM}/\texttt{CONTROL} 策略，在不牺牲核心业务功能的前提下实现合法、可审计且以用户为中心的正和隐私设计。
+\end{enumerate}
+\end{methodbox}

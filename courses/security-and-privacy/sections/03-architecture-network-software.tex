@@ -1,0 +1,140 @@
+\chapter{企业安全架构、网络安全与软件安全 / ESA, Network and Software Security}
+
+\section{企业安全架构与业务对齐（C4）}
+
+技术控制如果脱离组织战略，安全团队往往会被业务部门视为只会说不的“拒绝部门（The Department of No）”。现实中常存在四重断层：防御者希望落地的控制（Defenders Request）$\supseteq$ 合规框架规定的条文（Frameworks Specify）$\supseteq$ 预算能够支撑的投入（Budget Allows），而这三者却往往与攻击者真实利用的入口（Attackers Exploit）发生错位。\textbf{企业安全架构（Enterprise Security Architecture, ESA）}的使命正是通过统一框架消除这种错位，将安全能力系统性地嵌入业务战略、IT 生命周期、人员、预算与运维之中，覆盖系统管理、网络、应用、端点、IAM、隐私与 PET、密码学、监控与补丁管理、GRC、弹性灾备与物理安全、事件响应与取证共 \textbf{11 大核心领域}。
+
+\subsection{Mandiant 攻击生命周期与防御重心转移}
+
+Mandiant 攻击生命周期将真实的高级持续性渗透拆解为七个阶段：初始入侵（Initial Compromise）$\rightarrow$ 建立立足点（Establish Foothold）$\rightarrow$ 权限提升（Escalate Privileges）$\rightarrow$ 内部侦察（Internal Recon）$\rightarrow$ 横向移动（Move Laterally）$\rightarrow$ 保持驻留（Maintain Presence）$\rightarrow$ 完成任务（Complete Mission）。将 Cyber Kill Chain 与该生命周期结合后的核心架构启示十分明确：\textbf{在现实中几乎不可能 100\% 阻止初始入侵}。因此，企业架构的防御重心必须从“单点拦截外网入口”转向\textbf{尽早检测入侵、延缓攻击者推进速度、并在造成核心资产损害前阻断横向移动}（包括部署低价值诱饵或蜜罐消耗并牵制攻击者）。
+
+\subsection{三大架构框架与四类控制权衡}
+
+\begin{longtblr}[
+  caption = {主流企业安全架构框架对比 / Enterprise Security Architecture Frameworks},
+  label = {tbl:esa-frameworks},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.1,l] X[1.5,l]},
+}
+\toprule
+框架 / Framework & 核心定位 & 架构机制与突出优势 \\
+\midrule
+\textbf{SABSA} & 业务驱动、风险主导的安全架构 & 定义 6 层架构（上下文、概念、逻辑、物理、组件、服务管理/运营）与 $6\times 6$ SABSA 矩阵，核心优势在于保证每项安全需求均可向上追溯至商业驱动力（双向可追溯性）。 \\
+\textbf{TOGAF} & 通用企业 IT 架构框架 & 将安全作为横切关注点（Cross-cutting concern），通过架构开发方法（ADM）的迭代循环将安全能力内建（Security-by-Design）到 IT 演进中。 \\
+\textbf{NIST CSF 2.0} & 功能性安全与韧性管理框架 & 围绕 \textbf{Govern（治理）、Identify（识别）、Protect（保护）、Detect（检测）、Respond（响应）、Recover（恢复）} 六大核心功能评估成熟度并对接合规。 \\
+\bottomrule
+\end{longtblr}
+
+在实施层面，安全控制分为四类并存在显著的成本–影响权衡：\textbf{预防性控制（Preventive）}（如防火墙、网络分段、VPN、零信任）阻断攻击效果强但部署成本与对业务的侵入性高；\textbf{检测性控制（Detective）}（如 xDR、蜜罐、DLP）对业务扰动低且利于及时发现入侵；\textbf{取证控制（Forensic）}（如 SIEM 集中日志、数据二极管）以较低运维成本支撑事后溯源；\textbf{审计控制（Audit）}（如定期外部安全审计）灵活性高，用于验证合规与策略落地一致性。
+
+\section{网络安全与纵深防御拓扑（C5）}
+
+网络通信安全必须同时审视三个层面的 CIA+AA：\textbf{报文内容（Message Content）}、\textbf{报文元数据（Message Metadata，如源/目的 IP、端口、流量频率）}以及\textbf{网络基础设施与服务本身（Infrastructure \& Services）}的可用性。现实网络脆弱性主要来自五类根源：对外服务处理不可信输入引入的编程错误（如缓冲区溢出）、早期互联网基于“互信假设”遗留的明文协议缺陷（如早期 HTTP/FTP/SMTP 及工业控制协议）、复杂架构与工期压力导致的系统错误配置（Misconfiguration）、未及时打补丁的软件，以及路由与控制平面安全缺陷（如 ARP/DHCP/DNS/ICMP 欺骗与 \textbf{BGP 劫持}）。
+
+\subsection{主动攻击与被动攻击分类}
+
+\begin{longtblr}[
+  caption = {网络攻击分类、攻击者能力要求与防御思路 / Network Attack Taxonomy},
+  label = {tbl:net-attacks},
+]{
+  colspec = {Q[l,wd=2.6cm] Q[l,wd=2.0cm] X[1.3,l] X[1.2,l]},
+}
+\toprule
+攻击类型 & 分类 & 破坏机理与所需攻击能力 & 核心对策 \\
+\midrule
+消息删除（Deletion） & 主动攻击 & 阻断报文到达（禁用告警、阻断日志上传以掩盖踪迹）；需读包定位能力及干扰信道/丢包/伪造 ACK 的能力，常作为重放或篡改的前置步骤 & 序列号校验、心跳超时检测、带外告警 \\
+消息篡改（Modification） & 主动攻击 & 篡改未受保护或未覆盖全字段的报文字段、重排序或延迟重放；需拦截、删除并重注入报文的能力 & 覆盖关键字段的 HMAC / AEAD 加密、防重放序列号 \\
+消息伪造（Fabrication） & 主动攻击 & 注入伪造报文冒充合法发送方，或诱骗接收方为伪造会话分配资源导致 DoS & 数字签名、强双向认证（mTLS）、SYN Cookie 限流 \\
+网络窃听（Eavesdropping） & 被动攻击 & 嗅探截获明文内容，导致机密性泄露（常见于缺乏内建加密的传统 ICS/SCADA 协议） & 端到端加密隧道（TLS、IPsec/VPN） \\
+流量分析（Traffic Analysis） & 被动攻击 & 即使载荷强加密，仍通过观察源宿地址、通信频率、突发时段与报文长度推断通信性质或隐藏事件 & 流量填充（Padding）、混淆网络（Mix-net）、元数据最小化 \\
+\bottomrule
+\end{longtblr}
+
+\subsection{Prevent–Detect–React 防御体系与典型安全拓扑}
+
+现代网络安全围绕 \textbf{预防（Prevent）– 检测（Detect）– 响应（React）} 构建多道防线：
+\begin{itemize}
+  \item \textbf{预防（Prevent）}：部署四类\textbf{防火墙}——无状态包过滤（Stateless Packet Filter，仅看单包头易受 IP 欺骗）、状态检测防火墙（Stateful Inspection，跟踪连接状态表）、应用层代理防火墙（Application Proxy）与电路级代理（Circuit-level Proxy）；结合\textbf{网络分段}（彻底断网的物理分段 / Air-gapped，以及基于路由或内部防火墙的逻辑分段）与 VPN 加密隧道。在核电、水厂等高敏工控（ICS/OT）环境中，常使用硬件级单向传输的\textbf{数据二极管（Data Diodes）}确保外网无法向核心控制网反向注入任何指令。
+  \item \textbf{检测（Detect）}：综合部署\textbf{主机入侵检测（HIDS）}（检查系统/应用历史日志、实时监控进程系统调用模式与异常 CPU 负载以识别勒索软件）与\textbf{网络入侵检测（NIDS）}（以及具备主动阻断能力的 \textbf{IPS}）。检测引擎结合两条路径：基于已知攻击特征与失败重试次数/方向不一致性的\textbf{启发式检测（Heuristics / Signatures）}，以及基于马尔可夫过程、统计学离群点或机器学习的\textbf{异常检测（Anomaly Detection）}。设计传感器时必须严密平衡\textbf{检测灵敏度（True Positive Rate）与误报率（False Alarms）}——误报泛滥会导致告警疲劳。此外，可部署\textbf{蜜罐（Honeypots）}作为高交互诱饵（如经典案例 \textit{The Cuckoo's Egg}），吸引并牵制入侵者同时采集情报。
+  \item \textbf{响应与恢复（React \& Recovery）}：通过 \textbf{NDR} 旁路流量分析与 \textbf{SIEM} 集中汇集全网主机、防火墙与业务日志，支撑安全运营中心（SOC）依据预设\textbf{标准操作剧本（Playbooks / Runbooks）}与灾难恢复计划快速隔离并还原系统。
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.65cm,
+  fw/.style={draw=InsightColor, fill=InsightColor!12!white, rounded corners=2pt, minimum width=1.1cm, minimum height=1.2cm, align=center, font=\scriptsize\bfseries},
+  zone/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=1.9cm, minimum height=0.72cm, align=center, font=\scriptsize},
+  mon/.style={draw=MethodColor, fill=MethodColor!8!white, rounded corners=2pt, minimum width=1.8cm, minimum height=0.68cm, align=center, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=2mm]}, semithick}
+]
+  \node[zone, draw=gray, minimum width=1.3cm] (inet) {Internet\\[-2pt]{\tiny 不可信外网}};
+  \node[fw, right=of inet] (fw1) {Ext.\\FW};
+  \node[zone, right=of fw1] (dmz) {DMZ 隔离区\\[-2pt]{\tiny Web / Ext. DNS}};
+  \node[fw, right=of dmz] (fw2) {Int.\\FW};
+  \node[zone, right=0.8cm of fw2, yshift=0.55cm] (core) {Core Services\\[-2pt]{\tiny App / DB / File}};
+  \node[zone, right=0.8cm of fw2, yshift=-0.55cm] (seg) {Admin \& Dev Net\\[-2pt]{\tiny 逻辑分段 + EPP}};
+  \node[mon, right=0.75cm of core] (ndr) {NDR\\[-2pt]{\tiny 流量检测}};
+  \node[mon, right=0.75cm of seg] (siem) {SIEM\\[-2pt]{\tiny 集中审计}};
+
+  \draw[arr] (inet) -- (fw1);
+  \draw[arr] (fw1) -- (dmz);
+  \draw[arr] (dmz) -- (fw2);
+  \draw[arr] (fw2) -- (core.west);
+  \draw[arr] (fw2) -- (seg.west);
+  \draw[arr, dashed, draw=MethodColor] (core.east) -- (ndr.west);
+  \draw[arr, dashed, draw=MethodColor] (core.south east) -- (siem.north west);
+  \draw[arr, dashed, draw=MethodColor] (seg.east) -- (siem.west);
+  \draw[arr, dashed, draw=MethodColor] (ndr.south) -- (siem.north);
+\end{tikzpicture}
+\captionof{figure}{企业级分层安全网络拓扑（DMZ + 分段 + NDR/SIEM）}
+\label{fig:net-topo}
+\end{center}
+
+\section{软件安全、防御性编程与供应链治理（C6）}
+
+不同的软件运行环境决定了截然不同的暴露面：公网 Web 服务直接面对全球攻击者；内部系统易受横向移动波及；OS、中间件与框架的缺陷具有级联放大效应；通用商用现成软件（COTS）难以适配所有安全上下文；而 OT/IoT/ICS/SCADA 设备则因资源受限、生命周期极长导致打补丁极其昂贵甚至不可行。
+
+\begin{insightbox}[软件安全 vs. 软件质量与可靠性]
+传统软件质量与可靠性测试关注的是随机或高频正常输入下的偶然故障（Accidental Failures），隐含着某种温和的输入概率分布；而在软件安全中，\textbf{攻击者决定输入概率分布（The attacker chooses the probability distribution）}。攻击者专门构造正常用户绝不会输入的超长字符串、编码畸形或边界竞争条件，将逻辑缺陷稳定转化为可利用漏洞。
+\end{insightbox}
+
+\subsection{防御性编程铁律与输入处理管道}
+
+\textbf{防御性编程（Defensive Programming）}要求软件在遭受恶意输入或异常状态时仍能检测异常并选择安全继续或优雅降级失败（Fail Gracefully）~\cite{stallings2024computer}。其首要铁律是\textbf{绝不假设任何事情（Never assume anything）}：所有外部输入不可信、必须采用\textbf{安全默认（Fail-safe defaults，默认拒绝）}、通过前置条件/后置条件/不变式确立清晰契约，且严禁静默吞掉错误。
+
+处理外部输入时，必须严格遵守三步管道顺序：
+\begin{enumerate}
+  \item \textbf{规范化（Canonicalization）}：在校验前先将包含多义编码（如 URL 百分号编码、Unicode 变体、相对路径 \texttt{../}）的输入统一还原为标准单一表示，防止编码绕过。
+  \item \textbf{白名单校验（Allowlisting over Denylisting）}：仅放行明确符合合法语法与语义范围的数据；黑名单极易被未知变形字符绕过，不能作为主防线。
+  \item \textbf{上下文感知输出编码（Context-Aware Output Encoding）}：数据离开程序流向 HTML、JavaScript、SQL 或 Shell 等解析器时，针对目标解析器的元字符规则进行转义，防止“数据被误解释为代码”。
+\end{enumerate}
+
+\subsection{经典漏洞机理、测试与软件供应链}
+
+\begin{longtblr}[
+  caption = {核心软件漏洞机理与多层缓解体系 / Software Vulnerabilities and Mitigations},
+  label = {tbl:sw-vulns},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.3,l] X[1.4,l]},
+}
+\toprule
+漏洞类型 & 破坏机理 & 多层纵深防御措施 \\
+\midrule
+缓冲区溢出（Buffer Overflow） & 向定长缓冲区写入越界数据，覆写相邻局部变量、栈帧基指针（EBP）乃至返回地址（IP）或函数指针，劫持控制流 & 使用类型安全语言；弃用 C 危险函数（\texttt{gets}、\texttt{strcpy}），改用 \texttt{fgets}、\texttt{snprintf}；启用系统/编译器防护 \textbf{NX/DEP}（栈不可执行）、\textbf{ASLR}（地址随机化）、\textbf{RELRO}（只读 GOT 表）及 \textbf{ASan} 运行期插桩 \\
+命令注入（Command Injection） & 未经清洗的输入直接拼接入 OS Shell 命令字符串，使攻击者得以追加执行任意系统指令 & 避免调用 Shell 解释器（直接以参数数组调用底层 API），严格白名单校验输入字符 \\
+SQL 注入（SQLi） & 恶意构造的输入通过字符串拼接改变原始 SQL 查询语义，导致数据拖库或越权认证 & \textbf{参数化查询 / 预编译语句（Prepared Statements）}，彻底分离查询结构与用户参数 \\
+跨站脚本（XSS） & 恶意脚本注入页面并被受害者浏览器执行，借助同源策略（SOP）上下文窃取会话或代发请求 & 上下文感知输出编码/转义、输入清洗、严格 Content Security Policy（CSP） \\
+\bottomrule
+\end{longtblr}
+
+在测试方法上，\textbf{模糊测试（Fuzzing）}通过向程序高速注入随机或基于模板变异的无偏见输入，能够以极低人力成本发现内存破坏与异常崩溃；但由于输入空间呈指数级爆炸，传统模糊测试通常只覆盖有限分支，难以独立触发需要苛刻语义前置条件的深层业务逻辑漏洞，需与静态代码分析及人工代码审查结合。
+
+现代软件由自研代码、本地第三方库与外部托管服务\textbf{编排组合（Orchestration）}而成，这使得\textbf{软件供应链安全}成为核心痛点。无论是 \textbf{Target 零售泄露事件}（攻击者借道暖通空调服务商凭据横向进入 POS 网络），还是 \textbf{SolarWinds Orion}（官方编译环境被植入后门并签名发布给下游客户），均表明“自研代码无漏洞”已远远不够，必须通过软件组成分析（SCA）、第三方准入治理、SDL 与 DevSecOps 将安全内建于整个构建与依赖链之中。
+
+\begin{methodbox}[本章方法论提炼：假定已被攻陷的纵深隔离思维]
+\begin{enumerate}
+  \item \textbf{架构重心后移}：不要把全部希望寄托在“外网边界 100\% 不被攻破”上；通过 DMZ、逻辑分段、零信任与 NDR/SIEM 确保初始失陷被迅速发现并锁死在局部。
+  \item \textbf{数据与代码彻底解耦}：无论是缓冲区溢出（栈上数据被当作指令执行）还是 SQLi/XSS/命令注入（用户输入被当作解析器控制流），根本原因都是“控制面与数据面混用”。参数化查询、NX、白名单与规范化本质上都是在强行恢复这两者的边界。
+  \item \textbf{警惕“信任传递链”}：第三方库、供应商运维通道与自动化更新管道（如 SolarWinds、CrowdStrike）拥有极高隐式权限，必须将其纳入攻击面与供应链审计范围。
+\end{enumerate}
+\end{methodbox}

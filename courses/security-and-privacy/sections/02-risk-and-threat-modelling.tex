@@ -1,0 +1,151 @@
+\chapter{风险管理与威胁建模 / Risk Management and Threat Modelling}
+
+\section{基于风险的安全管理框架（C2）}
+
+现代信息安全标准普遍强制采用\textbf{基于风险的安全方法（Risk-Based Approach）}。按照 ISO 31000 的定义，风险是“不确定性对目标的影响（\textit{Effect of uncertainty on objectives}）”。安全风险管理并非试图把风险降为零——那在经济和工程上均不可行——而是以结构化流程回答三个基本问题：（1）需要保护什么资产？（2）这些资产面临什么威胁？（3）我们能采取什么控制措施以在成本可控的前提下降低风险？
+
+\subsection{PDCA 闭环与瑞士奶酪模型}
+
+安全风险管理遵循持续演进的 \textbf{PDCA（Plan–Do–Check–Act）} 闭环~\cite{stallings2024computer}：
+\begin{itemize}
+  \item \textbf{Plan（计划）}：建立组织上下文、界定资产与安全策略、评估风险并选择控制措施。
+  \item \textbf{Do（实施）}：部署控制措施并执行安全实施计划（注意区分 \textit{Do} 是落地计划，而 \textit{Act} 是纠偏改进）。
+  \item \textbf{Check（检查）}：通过监控、审计与测试评估控制措施的实际有效性。
+  \item \textbf{Act（改进）}：依据检查结果修正漏洞、调整策略并更新风险登记册。
+\end{itemize}
+
+在解释系统性事故成因时，课程引入了 James Reason 的\textbf{瑞士奶酪模型（Swiss Cheese Model）}：每一层安全防御措施都像一片带有孔洞的奶酪，这些孔洞既可能来自运行时的\textbf{主动失效（Active Failures）}（如运维误配置），也可能源自长期潜伏的\textbf{潜在隐患（Latent Conditions）}（如遗留未修补组件）。当多层防御的孔洞在某一攻击路径上排成一条直线时，潜在危害（Hazards）就会穿透所有防线转化为实际损失（Losses）。
+
+\subsection{主流风险框架与四步风险分析流程}
+
+课程对比了两大主流风险评估标准：\textbf{ISO/IEC 27005} 与 \textbf{NIST SP 800-30}。两者本质上都是\textbf{框架（Frameworks）}而非具体单一的\textbf{方法（Methods）}，多种定量或定性评估方法均可嵌入其中；其核心差异在于 NIST SP 800-30 更加高度聚焦于具体的\textbf{安全控制措施（Controls）}及其映射。无论采用哪套框架，风险分析均包含四个基本步骤：
+
+\begin{enumerate}
+  \item \textbf{识别资产（Identify Assets）}：不仅包括硬件、软件与数据，还涵盖八大资产类别中的人员技能（People）、文档（Documentation）、耗材与可移动介质（Supplies）、知识产权（IP）以及组织声誉（Reputation）。
+  \item \textbf{确定脆弱性（Determine Vulnerabilities）}：梳理各资产在技术、配置与管理流程上的可利用弱点。
+  \item \textbf{估计被利用的可能性（Estimate Likelihood of Exploitation）}：由于存在\textbf{智能对手}，安全风险不能像工程容错那样单纯依赖平均无故障时间（MTBF）或历史事故频率，必须结合攻击者的动机、能力与暴露面进行动态估计。
+  \item \textbf{估计后果与计算风险（Estimate Consequences）}：综合评估单次事件带来的直接财务损失、业务中断与声誉损害，得到核心风险表达式：
+  $$\text{Risk} = \text{Likelihood of event} \times \text{Cost (Harm) of event}$$
+\end{enumerate}
+
+\subsection{度量指标、风险沟通与风险杠杆}
+
+为了向不同受众有效传达风险，需要区分\textbf{定性指标（Qualitative）}与\textbf{定量指标（Quantitative）}~\cite{stallings2024computer}：
+
+\begin{longtblr}[
+  caption = {风险评估度量体系与受众沟通方式 / Risk Metrics and Communication},
+  label = {tbl:risk-metrics},
+]{
+  colspec = {Q[l,wd=2.8cm] Q[l,wd=2.8cm] X[1.3,l] X[1.1,l]},
+}
+\toprule
+大类 / Category & 指标类型 / Scale & 数学性质与示例 & 典型受众与用途 \\
+\midrule
+定性（Qualitative） & Nominal（定类） & 无序分类标签，如“物理/网络/软件漏洞” & 资产归类与风险登记表（Risk Registry）分类检索 \\
+定性（Qualitative） & Ordinal（定序） & 有序等级但间距未量化，如 \textit{Insignificant $\rightarrow$ Small $\rightarrow$ Moderate $\rightarrow$ Large $\rightarrow$ Catastrophic} & 面向技术实施人员（Practitioners）的 $3\times 3$ 或 $5\times 5$ 矩阵排序 \\
+定量（Quantitative） & Difference（差值） & 加减法有物理意义，如年预期损失（Annual Expected Loss, AEL） & 面向管理层（Management）的财务损失对比 \\
+定量（Quantitative） & Ratio（比率） & 乘除法有明确意义，如概率比、修复投入产出比（Risk Leverage） & 跨方案经济效率评估与预算审批 \\
+\bottomrule
+\end{longtblr}
+
+面对管理层时，技术风险必须被翻译成财务语言。课程给出了衡量单个控制措施经济合理性的标准化指标——\textbf{风险杠杆（Risk Leverage）}：
+$$\begin{aligned}
+\text{Risk Leverage}
+  &= \frac{\text{Risk}_{\text{Before}} - \text{Risk}_{\text{After}}}{\text{Cost of Mitigation}} \\
+  &= \frac{\text{AEL}_{\text{Before}} - \text{AEL}_{\text{After}}}{\text{Cost of Mitigation}}
+\end{aligned}$$
+当风险杠杆远大于 $1$ 时，表明该缓解措施以较小成本消减了显著的预期年损失，具备充分的投资回报依据。
+
+\subsection{风险偏好与风险处置策略}
+
+组织对风险的承受底线称为\textbf{风险偏好（Risk Appetite）}。对于识别出的每项风险，可采取三类处置策略（Treatment）：\textbf{风险规避（Risk Avoidance）}（取消高危业务或根除漏洞）、\textbf{风险转移（Risk Transfer）}（购买网络安全保险或外包托管）、以及在成本高于收益时对剩余风险执行\textbf{风险接受（Risk Acceptance）}，形成可追踪的\textbf{残余风险（Residual Risk）}。在具体控制手段上，风险缓解可分为五大战术：\textbf{预防（Prevention）}、\textbf{威慑（Deterrence）}、\textbf{偏转（Deflection）}（如蜜罐诱导）、\textbf{检测（Detection）}以及\textbf{恢复（Recovery）}。
+
+\section{威胁建模的关系模型与三大视角（C3）}
+
+风险管理回答了“值得保护什么以及投入多少”，而\textbf{威胁建模（Threat Modelling）}则回答“系统具体会在何处、以何种方式被攻破”。图~\ref{fig:tac-model} 展示了贯穿本课程的\textbf{威胁–资产–控制关系模型（Threats–Assets–Controls Relational Model）}：攻击者并不直接触碰抽象资产，而是针对包含资产的\textbf{组件（Components）}发起攻击向量并利用漏洞；因此，安全控制也必须精确施加到具体组件与数据流接口上，去对抗攻击向量或修补漏洞，从而间接护卫资产。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.4cm and 1.8cm,
+  box/.style={draw=PrimaryColor, rounded corners=2pt, fill=BoxBgLight, minimum height=0.8cm, minimum width=2.3cm, align=center, font=\small\bfseries},
+  ctrl/.style={draw=MethodColor, rounded corners=2pt, fill=MethodColor!6!white, minimum height=0.8cm, minimum width=2.4cm, align=center, font=\small\bfseries},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}
+]
+  \node[box, draw=InsightColor, fill=InsightColor!8!white] (actor) {Threat Actor\\[-2pt]{\scriptsize 威胁主体}};
+  \node[box, right=of actor] (comp) {Component\\[-2pt]{\scriptsize 系统组件}};
+  \node[box, right=of comp, draw=AccentColor] (asset) {Asset\\[-2pt]{\scriptsize 核心资产}};
+  \node[ctrl, below=1.0cm of comp] (control) {Security Control\\[-2pt]{\scriptsize 安全控制措施}};
+
+  \draw[arr, draw=InsightColor] (actor) -- node[above, font=\scriptsize, align=center] {Exploits\\[-2pt]Attack Vector / Vuln.} (comp);
+  \draw[arr, draw=AccentColor] (comp) -- node[above, font=\scriptsize] {Contains} (asset);
+  \draw[arr, draw=MethodColor] (control) -- node[right, font=\scriptsize, align=left] {Applied to component\\[-2pt]Counters / Mitigates} (comp);
+\end{tikzpicture}
+\captionof{figure}{威胁–资产–控制关系模型 / Threats–Assets–Controls Relational Model}
+\label{fig:tac-model}
+\end{center}
+
+实践中，威胁建模有三大主流切入视角，各自对应不同的导向问题与工程局限：
+
+\begin{longtblr}[
+  caption = {威胁建模三大主流视角对比 / Three Approaches to Threat Modelling},
+  label = {tbl:tm-approaches},
+]{
+  colspec = {Q[l,wd=3.0cm] X[1.1,l] X[1.5,l]},
+}
+\toprule
+视角 / Approach & 核心导向问题 & 关键特征与工程局限 \\
+\midrule
+以攻击者为中心（Attacker-Centric） & \textit{Who are my opponents? How will they react?} & 聚焦攻击者的手段、动机与机会，输出战术、技术与程序（TTPs），涵盖内部人员、竞争对手及外部威胁，高度依赖威胁情报（Threat Intelligence）。 \\
+以资产为中心（Asset-Centric） & \textit{What are my assets? How can they be harmed?} & 区分三类资产：攻击者想要的、组织依赖的、以及通往二者的\textbf{垫脚石（Stepping Stones）}。局限在于缺乏从资产直接推导出攻击路径的直观链路，过度枚举资产易消耗建模精力。 \\
+以系统为中心（System-Centric） & \textit{How am I vulnerable? What can attackers achieve?} & 围绕正在设计或部署的系统架构展开，借助高层描述性模型（如 DFD）定位信任边界与组件暴露面，避免过早陷入底层代码细节，最适合工程团队落地。 \\
+\bottomrule
+\end{longtblr}
+
+\section{系统分解与威胁枚举工具链}
+
+\subsection{架构分解：DFD、状态图与序列图}
+
+采用以系统为中心的视角时，遵循“\textit{Problems tend to follow the data flow}”的经验准则，最核心的分解工具是\textbf{数据流图（Data Flow Diagram, DFD）}。DFD 由四大构件与一条关键边界组成：\textbf{外部实体（External Entity）}、\textbf{处理过程（Process）}、\textbf{数据流（Data Flow）}、\textbf{数据存储（Data Store）}，以及横跨其间的\textbf{信任边界（Trust Boundary）}。凡是数据流跨越信任边界进入更高权限或不同管理域的处理过程，均须视为身份认证、授权校验与输入清洗的强制检查点。针对协议状态机或分布式交互，还可辅以\textbf{状态图（State Diagrams）}（分析从安全状态向不安全状态迁移的触发条件）和\textbf{序列图（Sequence Diagrams）}（刻画实体间的报文交互时序）。
+
+\subsection{STRIDE / STRIDE-LM 与攻击树}
+
+完成系统分解后，可使用微软提出的 \textbf{STRIDE} 模型逐一审视 DFD 的每个元素及信任边界，并将其扩展至横向渗透场景（\textbf{STRIDE-LM}，增加 Lateral Movement）：
+
+\begin{longtblr}[
+  caption = {STRIDE-LM 威胁分类、受损安全属性与典型对策 / STRIDE-LM Threat Matrix},
+  label = {tbl:stride-lm},
+]{
+  colspec = {Q[l,wd=3.2cm] Q[l,wd=2.8cm] X[1.4,l]},
+}
+\toprule
+威胁类别 / Threat & 破坏的安全属性 & 典型利用方式与工程对策 \\
+\midrule
+\textbf{S}poofing（身份假冒） & Authenticity（认证） & 窃取凭据、伪造令牌或 IP 欺骗 $\rightarrow$ 强身份认证（MFA、Kerberos、mTLS） \\
+\textbf{T}ampering（数据篡改） & Integrity（完整性） & 修改传输报文、存储文件或内存参数 $\rightarrow$ HMAC、数字签名、只读保护 \\
+\textbf{R}epudiation（抵赖） & Accountability（不可抵赖） & 否认执行过敏感操作、篡改本地日志 $\rightarrow$ 安全审计日志（SIEM）、数字签名 \\
+\textbf{I}nformation Disclosure（信息泄露） & Confidentiality（机密性） & 越权读取、报错堆栈泄漏密钥、信道窃听 $\rightarrow$ 加密、访问控制、最小输出 \\
+\textbf{D}enial of Service（拒绝服务） & Availability（可用性） & 耗尽 CPU/内存/带宽或充当流量放大器 $\rightarrow$ 限流、配额隔离、冗余架构 \\
+\textbf{E}levation of Privilege（权限提升） & Authorization（授权） & 缓冲区溢出劫持控制流、逻辑越权绕过 $\rightarrow$ 最小权限、输入校验、沙箱 \\
+\textbf{L}ateral \textbf{M}ovement（横向移动） & Containment（隔离边界） & 利用已失陷节点向内网高价值目标扩散 $\rightarrow$ 零信任微分段、独立凭据域 \\
+\bottomrule
+\end{longtblr}
+
+对于高度具体的攻击目标，\textbf{攻击树（Attack Trees）}~\cite{schneier1999attack} 提供了分层形式化建模手段：树根代表攻击者的最终目标（例如“窃取加密数据库明文”），通过 \textbf{AND 节点}（所有子条件必须同时满足）与 \textbf{OR 节点}（满足其一即可）逐层向下分解为可观测、可评估攻击成本或概率的叶子节点。每个攻击目标对应一棵独立的攻击树。
+
+\subsection{时序模型、威胁知识库与 IDDIL/ATC 流程}
+
+为从宏观时间轴理解真实入侵，课程整合了三大工程工具：
+\begin{enumerate}
+  \item \textbf{网络杀伤链（Cyber Kill Chain, CKC）}：将单次攻击拆解为侦察（Reconnaissance）$\rightarrow$ 武器化（Weaponization）$\rightarrow$ 投递（Delivery）$\rightarrow$ 利用（Exploitation）$\rightarrow$ 安装驻留（Installation）$\rightarrow$ 命令与控制（C2）$\rightarrow$ 目标达成（Action on Objectives），现代实践还补充了\textbf{数据回传（Exfiltration）}与\textbf{变现获利（Monetization）}。
+  \item \textbf{标准化威胁与漏洞知识库}：日常建模无需从零发明攻击模式，而应复用行业知识库——\textbf{CVE}（唯一漏洞编号）、\textbf{CWE}（软件缺陷模式字典）、\textbf{CVSS}（严重度数值评分）、\textbf{CISA KEV}（已被证实正在野外利用的漏洞清单）、\textbf{OWASP Top 10}（Web 高危缺陷清单）、\textbf{MITRE CAPEC}（基于 CWE 的攻击者“设计模式”目录）、\textbf{MITRE ATT\&CK}（真实对手战术与技术矩阵）以及欧盟推动的 \textbf{EUVD}。
+  \item \textbf{威胁驱动的 IDDIL/ATC 双阶段方法}：在系统全生命周期中先执行\textbf{发现阶段（IDDIL）}——识别资产（\textbf{I}dentify Assets）、定义攻击面（\textbf{D}efine Attack Surface）、分解系统（\textbf{D}ecompose System）、识别攻击向量（\textbf{I}dentify Attack Vectors）、列出威胁主体与目标（\textbf{L}ist Threat Actors \& Objectives）；随后进入\textbf{实施阶段（ATC）}——分析与评估（\textbf{A}nalysis \& Assessment）、按风险优先级排序（\textbf{T}riage）、最终在组件上选型并实现安全控制（\textbf{C}ontrols）。
+\end{enumerate}
+
+\begin{methodbox}[本章方法论提炼：从“拍脑袋防御”到“威胁驱动的闭环选型”]
+结合第 2 讲与第 3 讲，一套可复用的安全分析流水线如下：
+\begin{enumerate}
+  \item \textbf{先绘边界再枚举}：用 DFD 画出系统的 Process、Data Store 与 Trust Boundary；只对着信任边界和跨组件数据流跑 STRIDE-LM，避免泛泛而谈。
+  \item \textbf{对组件施控，而非对资产空谈}：依据威胁–资产–控制模型，把控制措施精确落到具体组件或接口上，并用攻击树验证是否存在绕过链（OR 分支）。
+  \item \textbf{用风险杠杆校准投入}：结合定性矩阵排序与定量 Risk Leverage 评估，确保有限工程预算优先消除“高风险杠杆 + CISA KEV/高概率路径”，对不可消除的残余风险形成书面接受记录。
+\end{enumerate}
+\end{methodbox}

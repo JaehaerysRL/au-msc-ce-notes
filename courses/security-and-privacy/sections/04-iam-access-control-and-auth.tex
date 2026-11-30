@@ -1,0 +1,144 @@
+\chapter{身份与访问管理：访问控制与认证 / IAM: Access Control and Authentication}
+
+身份与访问管理（Identity and Access Management, IAM）围绕两个紧密衔接但职责截然不同的阶段展开：\textbf{认证（Authentication）}回答“你是谁，能否证明你拥有该身份”，而\textbf{授权与访问控制（Authorisation \& Access Control）}回答“经过确认的实体被允许对哪些资源执行何种操作”。
+
+\section{访问控制基础与引用监视器（C7）}
+
+保护机制存在多种粒度谱系~\cite{stallings2024computer}：从物理/时间上不共享资源、虚拟机级别的完全隔离（Complete Isolation），到基于访问限制或能力令牌（Capability）的\textbf{选择性共享（Selective Sharing）}，再到资源授权后依然持续约束数据复制与转发行为的\textbf{使用控制（Usage Control，如 DRM）}。访问控制决策始终由三个基本要素构成：\textbf{主体（Subject）}（发起访问的活动实体，OS 中常为代表用户执行的进程，经典划分为 Owner/Group/World）、\textbf{客体（Object）}（被动受控资源，如文件、内存页、数据库表）以及\textbf{访问权限（Access Right）}（如 Read、Write、Execute、Delete、Search）。这些要素共同定义了主体在特定上下文中所处的\textbf{保护域（Protection Domain）}。
+
+\subsection{Reference Monitor 与分布式策略架构}
+
+将访问控制规则真正安全落地的理论基石是\textbf{引用监视器（Reference Monitor）}，它必须严格满足三项核心性质：
+\begin{enumerate}
+  \item \textbf{全介导性（Complete Mediation）}：主体对客体的\emph{每一次}访问请求都必须经过拦截检查，而非仅在初次打开资源时校验一次。
+  \item \textbf{隔离性（Isolation / Tamperproof）}：引用监视器自身及其依赖的安全内核数据库必须受底层硬件或 OS 隔离保护，不可被普通进程篡改。
+  \item \textbf{可验证性（Verifiability）}：其设计与代码实现必须足够精简，能够经过严格的逻辑推理或形式化验证以证明正确性。
+\end{enumerate}
+
+当系统从单机操作系统扩展至跨机器、多管理域的分布式环境时，集中式内核监控无法直接跨越网络边界，因而演化出标准化的解耦策略架构：由最靠近资源的\textbf{策略执行点（PEP）}拦截请求并询问\textbf{策略决策点（PDP）}；PDP 依据\textbf{策略管理点（PAP）}下发的规则，并向\textbf{策略信息点（PIP）}拉取主体/客体/环境属性后做出允许或拒绝裁决。
+
+\section{主流访问控制模型对比}
+
+\begin{longtblr}[
+  caption = {经典访问控制模型对比：DAC、MAC、Chinese Wall、RBAC 与 ABAC},
+  label = {tbl:ac-models},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.1,l] X[1.4,l] X[1.1,l]},
+}
+\toprule
+模型 / Model & 授权依据 & 核心规则与代表机制 & 优势与主要局限 \\
+\midrule
+\textbf{DAC}（自主访问控制） & 客体所有者自主决定授权 & 通过访问矩阵（Access Matrix）建模，按列存储为 \textbf{ACL}，按行存储为 \textbf{Capability List} & 灵活易用；但所有者可任意转授权限，难以全局防泄密（无法抵御特洛伊木马窃密） \\
+\textbf{MAC}（强制访问控制） & 系统强制安全标号与许可格偏序 & 典型代表：\textbf{Bell-LaPadula（BLP）} 保密模型与 \textbf{Biba} 完整性模型，普通用户无法覆盖系统策略 & 强信息流防泄露/防污染；但管理僵化，存在标签膨胀与隐蔽信道挑战 \\
+\textbf{Chinese Wall}~\cite{brewer1989chinese} & 利益冲突（CoI）域与历史访问记录 & 同行业竞争客户属同一 CoI 类；一旦访问某客户数据，后续禁止访问同 CoI 内其他客户 & 兼顾商业自由选择与动态利益隔离；引入“未脱敏数据（Unsanitized）”约束 \\
+\textbf{RBAC96}~\cite{sandhu1996rbac} & 组织角色（Role）解耦用户与权限 & \textbf{RBAC0}（基础）$\rightarrow$ \textbf{RBAC1}（角色继承）$\rightarrow$ \textbf{RBAC2}（互斥/基数约束）$\rightarrow$ \textbf{RBAC3}（统一模型） & 极度契合企业组织架构与职责分离（SoD）；面对高度动态上下文时易出现角色爆炸 \\
+\textbf{ABAC}~\cite{ferraiolo2016abac} & 主体、客体、操作与环境属性逻辑表达式 & 规则基于实时属性求值（如时间、设备健康度、地理位置），主流标准为 \textbf{XACML} 与 \textbf{NGAC} & 表达力最强（可统一模拟 DAC/MAC/RBAC），适合零信任；规则审计与性能开销较高 \\
+\bottomrule
+\end{longtblr}
+
+\subsection{ACL vs. Capability List 与 BLP / Biba 对偶性}
+
+实现访问矩阵的两种经典数据结构在工程上呈精确对偶：按客体列切分的\textbf{访问控制列表（ACL）}便于快速回答“谁能访问该文件”以及执行单客体权限撤销，但难以盘点某用户的全部权限；按主体行切分的\textbf{能力列表（Capability List）}则将不可伪造的权限凭证直接绑定在主体身上，天然支持最小权限与跨进程委派，但难以全局撤销某客体的历史传播凭证。
+
+在强制访问控制中，\textbf{Bell-LaPadula（BLP）}模型针对机密性定义了格偏序支配关系（Dominates, $A \succeq B$，如 Unclassified $\le$ Restricted $\le$ Confidential $\le$ Secret $\le$ Top Secret），其两条核心规则是 \textbf{Simple Security Condition（No Read Up，不可向上读）} 与 \textbf{$\star$-Property（No Write Down，不可向下写）}。工程落地时还需满足\textbf{平静原则（Tranquillity Principle，活动客体标签在运行期不可随意变更）}、客体激活机制（如 \texttt{open()}）与无历史残留初始化；此外，由于 $\star$-属性允许向上写，系统中的文件标签往往会随时间推移逐渐向最高密级漂移（Classification Creep）。
+
+针对民用与工程系统更看重的完整性，\textbf{Biba 完整性模型}给出了与 BLP 方向完全相反的精确对偶规则（见图~\ref{fig:blp-biba}）：\textbf{Simple Integrity（No Write Up，低完整性主体不可修改高完整性客体）} 与 \textbf{Confined Integrity（No Read Down，高完整性主体不可读取低完整性客体以防被污染）}。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.1cm,
+  proc/.style={draw=PrimaryColor, rounded corners=2pt, fill=BoxBgLight, minimum width=2.0cm, minimum height=0.6cm, font=\scriptsize\bfseries},
+  file/.style={draw=AccentColor, fill=AccentColor!6!white, minimum width=2.0cm, minimum height=0.6cm, font=\scriptsize},
+  arr/.style={-{Stealth[length=1.8mm]}, semithick}
+]
+  % BLP (Left)
+  \node[font=\small\bfseries, color=PrimaryColor] at (1.5, 2.0) {BLP（保机密性）};
+  \node[file] (bsf) at (0, 1.3) {Secret File};
+  \node[proc] (bsp) at (2.8, 1.3) {Secret Proc.};
+  \node[file] (buf) at (0, 0.1) {Unclass. File};
+  \node[proc] (bup) at (2.8, 0.1) {Unclass. Proc.};
+  \draw[arr, draw=MethodColor] (bsf) -- node[above, font=\tiny] {read} (bsp);
+  \draw[arr, draw=MethodColor] (bsp) -- (bsf);
+  \draw[arr, draw=MethodColor] (buf) -- node[below, font=\tiny] {read} (bup);
+  \draw[arr, draw=MethodColor] (bup) -- (buf);
+  \draw[arr, draw=AccentColor] (buf.east) -- node[left, font=\tiny, pos=0.65] {read} (bsp.south west);
+  \draw[arr, dashed, draw=InsightColor] (bup.north west) -- node[right, font=\tiny, pos=0.35] {write only} (bsf.south east);
+
+  % Biba (Right)
+  \node[font=\small\bfseries, color=MethodColor] at (7.8, 2.0) {Biba（保完整性）};
+  \node[file] (ihf) at (6.3, 1.3) {High-Integ. File};
+  \node[proc] (ihp) at (9.1, 1.3) {High-Integ. Proc.};
+  \node[file] (ilf) at (6.3, 0.1) {Low-Integ. File};
+  \node[proc] (ilp) at (9.1, 0.1) {Low-Integ. Proc.};
+  \draw[arr, draw=MethodColor] (ihf) -- node[above, font=\tiny] {read/write} (ihp);
+  \draw[arr, draw=MethodColor] (ilf) -- node[below, font=\tiny] {read/write} (ilp);
+  \draw[arr, draw=AccentColor] (ihp.south west) -- node[left, font=\tiny, pos=0.35] {write} (ilf.east);
+  \draw[arr, dashed, draw=InsightColor] (ihf.south east) -- node[right, font=\tiny, pos=0.65] {read} (ilp.north west);
+\end{tikzpicture}
+\captionof{figure}{Bell-LaPadula（禁止向下写/向上读）与 Biba（禁止向上写/向下读）信息流对偶对比}
+\label{fig:blp-biba}
+\end{center}
+
+\section{身份认证原理、因子与反模式（C8）}
+
+认证服务的核心目标涵盖四点：验证声称的身份、为授权准入提供依据、将唯一标识符权威绑定至实体、并建立可传递（Transitive）的真实世界责任追溯（Accountability）。分布式系统中，不仅要认证操作者（\textbf{User Authentication}），还必须验证终端软硬件栈（\textbf{Device Authentication}）；同时有一个物理不变性：\textbf{无论后端认证协议多复杂，所有认证要素最终都在本地终端完成录入（Entered Locally）}。
+
+认证手段通常分为四类要素：\textbf{所知（Something you know，如口令/PIN）}、\textbf{所有（Something you possess，如智能卡/硬件令牌）}、\textbf{所是（Something you are，静态生物特征如指纹/虹膜）}与\textbf{所为（Something you do，动态行为特征如击键习惯/手写签名）}。真正的多因素认证（MFA）必须组合来自\emph{不同类别}的要素，而非叠加两个同类秘密。
+
+\begin{examplebox}[设计反模式案例：丹麦 CPR 号码系统的结构性悖论]
+丹麦 CPR 号码格式为 \texttt{121212-1212}（前 6 位为出生日期，后 4 位最初试图充当保密识别码）。该设计的根本缺陷在于\textbf{把“全局唯一标识符（Identifier）”与“保密认证凭据（Credential）”混为一谈}：因为去掉后 4 位后仅凭生日无法区分同日生人，所以几乎所有业务表单都强制要求用户明文提交完整的 10 位号码作为标识；结果后 4 位的保密性彻底丧失，任何拿到你身份证号的人即可冒充你的身份。同类困境也出现在“信用卡号 + 有效期 + CVV”体系中。
+\end{examplebox}
+
+\section{口令、智能卡与生物特征识别}
+
+\subsection{口令安全与熵权衡}
+
+经典 UNIX 口令系统（\texttt{/etc/passwd}）不存储明文，而是引入随机\textbf{盐值（Salt）}生成 $E(pw + \text{salt}) + \text{salt}$，有效挫败针对高频密码的预计算彩虹表攻击；现代存储更要求使用专门抗 GPU 并行的\textbf{慢哈希函数（Slow Hash / KDF，如 Argon2、bcrypt）}。在口令强度设计上，经典的 \textbf{XKCD 936 范式}揭示了规则复杂度与真实熵之间的误区：强制“大小写 + 数字 + 特殊字符”拼凑的短口令（如 \texttt{Tr0ub4dor\&3}）通常仅提供约 $28\text{ bits}$ 熵（机器数天即可穷举且极难记忆）；而随机选取 4 个常用英文单词组成\textbf{短语口令（Passphrase）}可提供约 $44\text{ bits}$ 熵（穷举需数百年），且人类极易通过联想画面记住。
+
+围绕口令生命周期的威胁分为两阶段：（1）\textbf{录入与传输攻击}——包括肩窥（Shoulder Surfing）、信道嗅探以及最隐蔽的\textbf{特洛伊木马伪造登录界面（Trojan Login Screen）}。对抗伪造界面的核心机制是\textbf{可信路径（Trusted Path）}，如 Windows 系统保留的内核中断组合键 \texttt{Ctrl+Alt+Del}；（2）\textbf{猜测与碰撞攻击}——在线猜测可被限流（Rate Limiting）、IP 封锁与验证码遏制，而口令库一旦泄露，攻击者即可在本地执行极高速的\textbf{离线破解（Offline Cracking）}，或结合\textbf{撞库（Credential Stuffing）}、社工定向字典与混合变形规则攻破账户。
+
+\subsection{智能卡交换与生物识别度量}
+
+基于卡片的硬件令牌按计算能力演进为：凸字卡（Embossed）$\rightarrow$ 磁条卡（Magnetic Stripe）$\rightarrow$ 无处理器存储卡（Memory Card）$\rightarrow$ 内置微处理器与加密协处理器的\textbf{智能卡（Smart Card，含接触式与 RFID/NFC 非接触式）}。智能卡与读卡器通过规范的五步 \textbf{APDU} 流程交互：卡激活 $\rightarrow$ \textbf{ATR（Answer To Reset）}通告技术参数 $\rightarrow$ \textbf{PTS（Protocol Type Selection）}协商传输协议 $\rightarrow$ 发送 Command APDU 并接收卡片芯片返回的 Response APDU $\rightarrow$ 结束会话。
+
+生物识别系统在\textbf{注册建档（Enrollment）}阶段提取质量达标的模板（Template）入库，在运行阶段支持 \textbf{1:1 验证（Verification，核对声称身份对应的单个模板）} 与 \textbf{1:N 识别（Identification，遍历全库 $N$ 个模板寻找匹配者）}。由于合法用户与冒充者的匹配得分分布总是存在重叠区，调整\textbf{决策阈值（Decision Threshold）}必然引发可用性与安全性之间的权衡：阈值右移（收紧）会提高\textbf{假不匹配率（False Non-Match / 拒真）}，损害体验；阈值左移（放宽）则会提高\textbf{假匹配率（False Match / 误识）}，敞开安全漏洞。基于混淆矩阵（TP, FP, FN, TN），质量评估采用四项核心指标：
+$$\begin{aligned}
+\text{Sensitivity} &= \frac{\text{TP}}{\text{TP}+\text{FN}}, &
+\text{Specificity} &= \frac{\text{TN}}{\text{FP}+\text{TN}}, \\
+\text{Accuracy} &= \frac{\text{TP}+\text{TN}}{\text{Total}}, &
+\text{Prevalence} &= \frac{\text{TP}+\text{FN}}{\text{Total}}.
+\end{aligned}$$
+在硬件成本与识别精度的权衡光谱上，典型模态从低到高依次为：Voice（最低成本/最低精度）$\rightarrow$ Face / Signature $\rightarrow$ Finger（工程性价比最佳）$\rightarrow$ Hand $\rightarrow$ Retina $\rightarrow$ Iris（最高成本/最高精度）。
+
+\section{分布式身份模型、Kerberos 演进与 ICAM}
+
+随着系统跨越单台主机，身份管理演进为三种架构模型：互联网传统的\textbf{隔离身份孤岛（Isolated Identity Silos）}让用户在每个服务提供商（SP）独立注册凭据，导致严重密码疲劳；同安全域内的\textbf{单点登录（SSO，如 Kerberos、丹麦 MitID）}由统一凭据提供商签发域内通行凭证；而跨组织边界的\textbf{联邦身份模型（Federated Identity，如 SAML 2.0、Eduroam）}则通过建立跨自治域的\textbf{信任环（Circle of Trust）}实现标识符映射与跨域断言流转。宏观企业落地中，上述能力整合成端到端的 \textbf{ICAM（Identity, Credential, and Access Management）} 体系，涵盖身份生命周期、凭证签发撤销、统一访问授权及联邦信任框架（IdP 与 Relying Party 之间）。
+
+\subsection{从 Charon 到 Kerberos 的五步推演}
+
+MIT Project Athena 在“数百台终端物理开放、网络极度不可信、仅核心服务器物理受控”的假设下设计了 \textbf{Kerberos}（纯基于对称密码构建，因而天然对量子计算攻击具备较强抗性）。理解 Kerberos 最好的方式是追踪它从朴素设计到完备协议的五步演进：
+\begin{enumerate}
+  \item \textbf{中央代理（Charon）}：由中央服务器保管所有服务密钥，验证用户口令后签发用目标服务密钥加密的 Ticket；缺陷是客户端无法自证 Ticket 真伪，且 Ticket 被盗后可在任意机器复用。
+  \item \textbf{嵌入服务名与客户端 IP}：在 Ticket 内加入 \texttt{servicename} 与 \texttt{address}，将票据绑定至特定工作站物理位置。
+  \item \textbf{引入票据授予服务（TGS）}：分离 \textbf{AS（Authentication Server）} 与 \textbf{TGS}。用户仅在登录时（如 \texttt{kinit}）使用口令向 AS 换取 \textbf{TGT（Ticket Granting Ticket）}，此后凭 TGT 向 TGS 申请各业务 Ticket，口令绝不重复在网路暴露。
+  \item \textbf{时间戳与生存期（Lifespan）}：为防止注销后的无盘工作站残留缓存或嗅探重放，Ticket 中强制嵌入全局同步时间戳与有效期；但在未过期的窗口期内，中间人依然可以原样重放整个 Ticket（“\textit{Hackers don't break in, they log in}”）。
+  \item \textbf{动态会话密钥与一次性 Authenticator}：KDC 为每次会话分发临时会话密钥 $K_{\text{session}}$；客户端调用服务时必须同时出示 Ticket 与由 $K_{\text{session}}$ 实时加密的短寿命 \textbf{Authenticator}：
+  $$\text{Ticket} = [K_{\text{session}} : \text{username} : \text{address} : \text{servicename} : \text{lifespan} : \text{timestamp}]_{K_{\text{service}}}$$
+  $$\text{Authenticator} = \{\text{username} : \text{address} : \text{timestamp}\}_{K_{\text{session}}}$$
+  三阶段完整交互为：
+  （1）Alice 向 AS 发送身份 $A$，AS 返回 $K_{A,\text{AS}}(K_{A,\text{TGS}},\, \text{TGT})$；
+  （2）Alice 向 TGS 提交 $\text{TGT}, B, K_{A,\text{TGS}}(t)$，换回 $K_{A,\text{TGS}}(B, K_{A,B})$ 与服务票据 $\text{Ticket}_{B} = K_{B,\text{TGS}}(A, K_{A,B})$；
+  （3）Alice 向 Bob 发送 $\text{Ticket}_B, K_{A,B}(t)$，Bob 解密取得 $K_{A,B}$ 后回传 $K_{A,B}(t+1)$，从而在防重放的同时完成了\textbf{双向身份认证（Mutual Authentication）}。
+\end{enumerate}
+
+\begin{insightbox}[分布式认证的哲学隐喻：柏拉图洞穴之喻（Plato's Cave）]
+在分布式系统的网络深渊中，服务端就像洞穴里的囚徒：它永远无法直接触碰洞穴之外阳光下的真实物理世界实体（Real-world Identity），而只能通过观察投射在洞穴墙壁上的\textbf{数字光影（Shadows——即网络报文、口令哈希、生物特征向量与加密令牌）}来推断墙外发生的一切。一切认证工程的努力，本质上都是通过严谨的数学与协议约束，让这些“数字光影”尽可能唯一且不可伪造地映射回真实的物理主体与操作意图。
+\end{insightbox}
+
+\begin{methodbox}[本章方法论提炼：身份与权限设计的三条边界铁律]
+\begin{enumerate}
+  \item \textbf{标识符与凭据严格分离（Identifier $\neq$ Credential）}：永远不要让用于全局公开索引的 ID（如 CPR 号、学号、邮箱）兼任秘密认证凭据；标识符可公开，凭据必须可保密且可单独吊销轮换。
+  \item \textbf{机制、策略与信任根解耦}：用 PEP/PDP/PIP/PAP 隔离策略裁决与代码执行，用 RBAC/ABAC 解耦用户与底层资源权限，并在引用监视器层面确保“全介导性”。
+  \item \textbf{面向熵与新鲜度做认证防御}：口令强度看随机熵（Passphrase 优于伪复杂规则）与慢哈希（Argon2）；网络认证必须显式引入会话密钥、随机数/时间戳（Authenticator）来绑定意图与新鲜度，彻底堵死重放与中继窗口。
+\end{enumerate}
+\end{methodbox}
