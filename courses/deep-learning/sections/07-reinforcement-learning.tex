@@ -1,0 +1,132 @@
+\chapter{强化学习基础与深度强化学习 / Reinforcement Learning Foundations}
+\chaptermark{强化学习基础}
+\label{chap:reinforcement-learning}
+
+与监督学习直接拟合人工标注输入-输出对、无监督学习挖掘静态数据分布结构不同，强化学习（Reinforcement Learning, RL）面向\textbf{序列交互决策问题}：智能体（Agent）在动态环境（Environment）中持续试错、观察状态反馈与稀疏延迟标量奖励，从而自主学习最大化长期累积收益的最优控制策略\cite{sutton2018rl}。
+
+\section{交互范式、模仿学习辨析与 MDP 数学框架 / RL Paradigm, Imitation \& MDPs}
+
+\subsection{为什么监督行为克隆难以替代强化学习？ / Imitation Learning vs.\ RL}
+
+最直观的决策学习方案是\textbf{模仿学习 / 行为克隆（Behavior Cloning）}——直接录制人类专家在状态 $s_t$ 下的动作 $a_t^*$ 作为监督标签进行拟合（如早期自动驾驶端到端方向盘预测）。其致命缺陷在于\textbf{复合分布漂移误差（Compounding Error）}：独立同分布假设在闭环控制中失效，哪怕策略产生极其微小的预测偏差，下一时刻也会将系统带入训练专家从未犯错涉足的陌生边缘状态；而在陌生状态下的失误会进一步扩大偏离，最终导致车毁人亡。即便引入 \textbf{DAgger（Dataset Aggregation）} 迭代采集智能体轨迹并持续请求专家重标注，高昂人工交互成本仍极大限制了适用边界。强化学习仅需定义奖励标量函数 $r(s, a)$，允许智能体在海量自我博弈或仿真试错中自主发现甚至超越人类直觉的策略。
+
+\subsection{马尔可夫决策过程（MDP）与价值函数 / MDPs \& Value Functions}
+
+强化学习的数学底座由马尔可夫决策过程五元组 $(\mathcal{S}, \mathcal{A}, P, r, \gamma)$ 定义\cite{sutton2018rl,zhang2023d2l}（参见 D2L 第 17 章）：
+\begin{itemize}
+  \item 状态空间 $\mathcal{S}$、动作空间 $\mathcal{A}$、转移概率 $P(s' \mid s, a)$、即时奖励函数 $r(s, a)$ 与折扣因子 $\gamma \in [0, 1)$。
+  \item \textbf{马尔可夫性}：未来状态的概率演进完全由当前状态与当前动作充分统计，与更早历史路径条件独立：$P(s_{t+1} \mid s_t, a_t, s_{t-1}, \dots) = P(s_{t+1} \mid s_t, a_t)$。（若存在不可观测信息导致历史影响转移，则退化为 POMDP，常需引入历史帧堆叠或循环记忆状态以恢复近似马尔可夫性）。
+  \item \textbf{折扣累积回报（Return）}：
+  \begin{equation}
+  G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}.
+  \end{equation}
+  引入 $\gamma < 1$ 同时具备双重必要性：物理上反映“近期确定性奖励优于远期不确定承诺”；数学上保证无限视界总回报绝对有界 $|G_t| \le \frac{R_{\max}}{1 - \gamma}$。
+  \item \textbf{状态价值 $V^\pi(s)$ 与动作价值 $Q^\pi(s, a)$}：分别衡量从状态 $s$ 出发（或在 $s$ 执行动作 $a$ 后）遵循策略 $\pi(a \mid s)$ 所能收获的期望折扣回报：$V^\pi(s) = \sum_a \pi(a\mid s) Q^\pi(s, a)$。
+\end{itemize}
+
+\section{贝尔曼方程与动态规划理论 / Bellman Equations \& Dynamic Programming}
+
+将回报递归拆解为 $G_t = R_{t+1} + \gamma G_{t+1}$，立得\textbf{贝尔曼最优方程（Bellman Optimality Equations）}：
+\begin{equation}
+\begin{aligned}
+V^*(s) &= \max_{a \in \mathcal{A}} \left[ r(s, a) + \gamma \sum_{s' \in \mathcal{S}} P(s' \mid s, a) V^*(s') \right], \\
+Q^*(s, a) &= r(s, a) + \gamma \sum_{s' \in \mathcal{S}} P(s' \mid s, a) \max_{a'} Q^*(s', a').
+\end{aligned}
+\end{equation}
+当环境动力学 $(P, r)$ 完全已知且状态数有限时，可通过动态规划反复迭代应用贝尔曼最优算子 $\mathcal{T}$ 求解（\textbf{值迭代 Value Iteration}）。
+
+\begin{conceptbox}[不动点理论要点：值迭代为何保证收敛到唯一最优解？]
+对于任意两个价值函数向量 $V, W \in \mathbb{R}^{|\mathcal{S}|}$，利用 $|\max_a f(a) - \max_a g(a)| \le \max_a |f(a) - g(a)|$ 与转移矩阵行和为 $1$ 的性质，易证：
+\begin{equation}
+\|\mathcal{T}V - \mathcal{T}W\|_\infty = \max_s \Big| \max_a [r + \gamma P V] - \max_a [r + \gamma P W] \Big| \le \gamma \|V - W\|_\infty.
+\end{equation}
+因为 $0 \le \gamma < 1$，贝尔曼最优算子 $\mathcal{T}$ 在 $L_\infty$ 范数空间是严格的\textbf{$\gamma$-压缩映射（Contraction Mapping）}。由 Banach 不动点定理可知，$V^*$ 存在且唯一，每次迭代误差按几何级数 $\gamma^k \|V_0 - V^*\|_\infty$ 指数衰减（$\gamma$ 越接近 $1$，远视程度越高但所需迭代次数也越多）。但动态规划需要精确知晓转移模型 $P$ 且单步复杂度为 $\mathcal{O}(|\mathcal{S}|^2|\mathcal{A}|)$，面对现实黑盒环境必须转向免模型（Model-Free）算法。
+\end{conceptbox}
+
+\section{表格型 Q-Learning 与探索--利用权衡 / Tabular Q-Learning}
+
+\subsection{时序差分自举更新与离策略机制 / Off-Policy TD Bootstrapping}
+
+\textbf{Q-Learning} 属于典型的\textbf{免模型、离策略（Off-Policy）、时序差分（TD）}算法：无需知晓环境模型 $P$，直接凭借交互四元组样本 $(s, a, r, s')$ 构建单样本随机逼近更新：
+\begin{equation}
+Q(s, a) \leftarrow Q(s, a) + \alpha \Big[ \underbrace{r + \gamma \max_{a'} Q(s', a')}_{\text{TD 目标（终止步不加 $\gamma \max Q$）}} - Q(s, a) \Big].
+\end{equation}
+\begin{itemize}
+  \item \textbf{离策略（Off-Policy）与 SARSA（On-Policy）区分}：Q-Learning 允许智能体用充满随机试探的行为策略（$\epsilon$-greedy）采集样本，而在更新公式的目标端始终采用当前贪心的 $\max_{a'} Q(s', a')$ 去逼近最优策略 $Q^*$；若目标端改用实际在 $s'$ 执行的动作 $Q(s', a')$，则成为同策略的 SARSA，行为偏谨慎保守。
+  \item \textbf{探索与利用（Exploration vs.\ Exploitation）}：纯贪心策略会过早锁死在早期偶然撞见的次优路径上。工程常配置随训练轮次线性或指数衰减的 $\epsilon$-greedy 策略：以概率 $\epsilon$ 随机选取动作探索未知领域，以概率 $1-\epsilon$ 执行 $\arg\max_a Q(s, a)$ 收割经验。
+  \item \textbf{最大化过估计偏差与表格局限}：$\max$ 算子作用于带噪 $Q$ 估计时会系统性地产生正向高估偏差（可由解耦“动作选择”与“价值评估”两个网络的 Double Q-Learning 缓解）；且一旦面临高维图像状态（如 Atari 像素流），Q 表发生剧烈的维数灾难而彻底失效。
+\end{itemize}
+
+\begin{examplebox}[周度实验 W10 实证 1：纯 NumPy 表格 Q-Learning（Taxi-v4 环境）]
+在 500 离散状态 $\times$ 6 动作的出租车接送调度环境下，基于纯 NumPy 在 15.3 秒内训练 50,000 个回合后，贪心评估 100 局达到 \textbf{100\% 成功率}（平均回报 \textbf{+8.46}，平均步数 12.54 步）。在 $\alpha \in \{0.1, 0.7\} \times \gamma \in \{0.618, 0.95, 0.99\}$ 的超参数扫描实验中验证：当步长惩罚恒定且视野有限时，适度较低的折扣因子 $\gamma=0.618$ 反而能够加速价值反传收敛并更快锁定最短接送路径，而过高的 $\gamma$ 在探索不足初期会放慢传播速率。
+\end{examplebox}
+
+\section{深度 Q 网络（DQN）与 Dueling 架构 / Deep Q-Networks}
+
+Mnih 等人\cite{mnih2015dqn} 用深度神经网络 $Q(s, a; \theta)$ 近似高维状态动作价值函数，以三大支柱工程创新打通了像素输入与强化学习的壁垒（参见图~\ref{fig:rl-dqn-loop}）：
+
+\begin{enumerate}
+  \item \textbf{时序特征堆叠与卷积骨干}：仅凭单帧静态图像无法感知球体或车辆的运动速度与方向。Atari DQN 将连续 4 帧 $84\times 84$ 灰度图拼接为四通道输入，经过 3 层卷积与 512 维全连接层一次性输出所有离散动作的 Q 值。
+  \item \textbf{经验回放（Experience Replay Buffer）}：将每步交互转移 $e_t = (s_t, a_t, r_{t+1}, s_{t+1}, d_t)$ 写入大容量循环缓存池 $D$（如百万帧），更新网络时从池中随机均匀采样小批量。\textbf{核心作用}：彻底打散强相关的连续时间步轨迹（满足 SGD 所需的近似独立同分布假设），同时反复重温早期经历有效防止策略偏转引发的“灾难性遗忘”。
+  \item \textbf{冻结目标网络（Target Network $\theta^-$）解决“移动目标”难题}：若只使用同一组权重 $\theta$ 同时计算当前预测值 $Q(s, a; \theta)$ 与自举 TD 目标 $r + \gamma \max_{a'} Q(s', a'; \theta)$，每次更新 $\theta$ 都会引发目标同步漂移（如同“狗追自己的尾巴”），极易触发正反馈震荡发散。因此额外维护一份权重定期缓慢同步的目标副本 $\theta^-$，冻结其输出构造稳定回归目标：
+  \begin{equation}
+  L_i(\theta_i) = \mathbb{E}_{(s, a, r, s') \sim U(D)} \left[ \Big( r + \gamma (1 - d_{\text{term}}) \max_{a'} Q(s', a'; \theta_i^-) - Q(s, a; \theta_i) \Big)^2 \right].
+  \end{equation}
+\end{enumerate}
+
+\textbf{Dueling DQN 优势解耦}：诸多状态下不同动作之间的长远回报差异微乎其微（如空旷直线路段微调左右方向），真正决定得分的是环境状态本身是否安全。Dueling DQN 在卷积特征后分叉出两路：标量\textbf{状态价值流} $V(s; \theta, \beta)$ 与各动作\textbf{相对优势流} $A(s, a; \theta, \alpha)$，并通过中心化聚合确保可识别性（避免 $V+C$ 与 $A-C$ 无穷多自由度偏移）：
+\begin{equation}
+Q(s, a; \theta, \alpha, \beta) = V(s; \theta, \beta) + \left( A(s, a; \theta, \alpha) - \frac{1}{|\mathcal{A}|}\sum_{a'} A(s, a'; \theta, \alpha) \right).
+\end{equation}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.9cm and 2.3cm,
+    blk/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, minimum width=3.0cm, minimum height=0.9cm, align=center, font=\footnotesize},
+    mem/.style={draw=MethodColor, fill=MethodColor!6!white, rounded corners=3pt, minimum width=3.1cm, minimum height=0.9cm, align=center, font=\footnotesize},
+    targ/.style={draw=InsightColor, fill=InsightColor!7!white, rounded corners=3pt, minimum width=3.1cm, minimum height=0.9cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2mm]}, thick, PrimaryColor},
+    darr/.style={-{Stealth[length=2mm]}, thick, dashed, InsightColor}
+  ]
+    \node[blk] (env) {\textbf{环境 (Environment)}\\反馈状态 $s'$, 奖励 $r$, 终止标志};
+    \node[mem, right=of env] (buf) {\textbf{经验回放池 $D$}\\存储 $(s,a,r,s',d)$\\打散时间相关性};
+    \node[blk, below=1.0cm of env] (online) {\textbf{在线网络 $Q(s,a;\theta)$}\\$\epsilon$-greedy 决策与预测};
+    \node[targ, below=1.0cm of buf] (target) {\textbf{冻结目标网络 $Q(s',a';\theta^-)$}\\提供平稳 TD 自举目标};
+    \path (online.south) -- (target.south) coordinate[midway] (rlmid);
+    \node[blk, below=0.8cm of rlmid, minimum width=7.8cm, draw=AccentColor, fill=AccentColor!6!white] (loss) {计算 Huber / MSE TD 损失 $\longrightarrow$ 反向传播仅更新 $\theta$};
+
+    \draw[arr] (env) -- node[above, font=\scriptsize]{写入样本} (buf);
+    \draw[arr] (online) -- node[left, font=\scriptsize]{动作 $a$} (env);
+    \draw[arr] (buf.south west) -- node[above, sloped, font=\scriptsize]{随机采样} (online.north east);
+    \draw[arr] (buf) -- node[right, font=\scriptsize]{采样 $s'$} (target);
+    \draw[darr] (online) -- node[above, align=center, font=\scriptsize]{定期权重同步\\$\theta \to \theta^-$} (target);
+    \draw[arr] (online.south) -- (loss.north -| online);
+    \draw[arr] (target.south) -- (loss.north -| target);
+  \end{tikzpicture}
+  \caption{深度 Q 网络（DQN）通过经验回放与冻结目标网络打破稳定性瓶颈 / DQN Architecture with Replay Buffer and Fixed Target Network}
+  \label{fig:rl-dqn-loop}
+\end{figure}
+
+\begin{insightbox}[周度实验 W10 实证 2：像素版 DQN（CartPole-v1）两处高频致命陷阱]
+\begin{enumerate}
+  \item \textbf{严密区分 \texttt{terminated} 与 \texttt{truncated} 结束语义}：在 Gymnasium 新规范下，当倒立摆倾角越界真正失败（\texttt{terminated=True}）时，未来回报精确为零，目标仅取 $r$；但若智能体表现优异坚持到第 500 步物理时间上限被强行截断（\texttt{truncated=True}），此时系统实际仍健康运行，TD 目标\textbf{必须保留 $\gamma \max_{a'} Q(s', a'; \theta^-)$ 自举项}！若混用旧版单一 \texttt{done} 标志将超时截断步置零，策略网络在接近第 500 步时会出现剧烈的价值陡降坍塌。
+  \item \textbf{单样本动作采样的 BatchNorm2d 统计灾难}：若 DQN 卷积特征提取器内含 BatchNorm 层，在向环境交互采样单帧动作（批次大小 $B=1$）时未先切换至 \texttt{policy\_net.eval()}，不仅 $1\times 1$ 单样本方差为零引发归一化失真，更会直接污染 \texttt{running\_mean}/\texttt{running\_var} 统计量；必须遵循“采样式切 \texttt{eval()} + \texttt{no\_grad()}，回放更新前切回 \texttt{train()}”的铁律。
+\end{enumerate}
+\end{insightbox}
+
+\section{策略梯度（REINFORCE）与现代优化延展 / Policy Gradient \& Beyond}
+
+\subsection{直接策略参数化与伪标签梯度直觉 / REINFORCE \& Credit Assignment}
+
+基于价值的 DQN 依赖对所有离散动作取 $\max$，面对高维连续控制（如方向盘转角、机械臂力矩）力不从心，且难以直接学出天然的随机混合策略（如博弈剪刀石头布）。\textbf{策略梯度（Policy Gradient）}直接以网络输出动作概率分布 $\pi_\theta(a \mid s)$，沿最大化期望回报的梯度方向调整参数\cite{sutton2018rl}：
+\begin{equation}
+\nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[ \sum_{t=0}^{T} \Psi_t \nabla_\theta \log \pi_\theta(a_t \mid s_t) \right].
+\end{equation}
+以乒乓球游戏（Pong）及 W10 LunarLander 实验为例，其损失函数直观表现为\textbf{“加权伪标签交叉熵”}：先按网络输出的概率轮盘赌采样执行一整局动作并保存采样对数概率；待对局结算后，将实际采样的动作视作“伪标签”，并以该步之后标准化折扣累积回报（Advantage $A_t$）对每一步交叉熵施以符号加权。若整局获胜或收益显著高于均值，提高这批动作在对应状态下的生成概率；反之予以压低。
+
+\begin{itemize}
+  \item \textbf{信用分配难题（Credit Assignment Problem）与高方差}：最终胜利往往归功于百余步前的一次精准击球，其余平庸动作却同样分享了正向增强；相反输掉的一局中也包含许多正确闪避动作。蒙特卡洛策略梯度正是依靠海量对局采样下的大数统计平均使真正有益的决策脱颖而出，但同时承受极大的梯度方差（工程上必须减去基线或做优势标准化）。
+  \item \textbf{奖励塑形（Reward Shaping）的双刃剑}：在极度稀疏奖励下（如仅在通关终点奖励 $+1$），人工设计密集的中间子目标奖励虽能大幅提速探索，但不仅泛化迁移性差，还极易诱发\textbf{奖励劫持（Reward Hacking）}——智能体学会在原地绕圈反复收割中间子奖励，拒绝迈向真正终点。
+  \item \textbf{通往现代 Actor--Critic、PPO 与 RLHF}：为同时消减策略梯度的高方差并摆脱对完整回合结束的等待，Actor--Critic 架构令 Actor 学习策略 $\pi_\theta$，同时引入 Critic 价值网络 $V_\phi(s)$ 估计基准从而导出更低方差的时序差分优势 $\delta_t = r_t + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)$；在此基础上限制单步策略分布 KL 散度或比率裁剪（PPO / GRPO），构成了当代大模型人类偏好对齐（RLHF）与可验证推理训练的核心优化引擎。
+\end{itemize}

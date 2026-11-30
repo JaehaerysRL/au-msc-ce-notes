@@ -1,0 +1,133 @@
+\chapter{优化动力学、归一化与正则化 / Optimization Dynamics, Normalization \& Regularization}
+\chaptermark{优化动力学、归一化与正则化}
+\label{chap:optimization}
+
+训练深层神经网络的核心矛盾在于两件事的统一：一是在高维高度非凸的损失地形上高效且稳定地实现经验风险最小化（Optimization）；二是确保模型从有限且带噪的训练样本中学到具有强泛化能力的底层规律而非死记硬背（Generalization）\cite{goodfellow2016deep,zhang2023d2l}。本章剖析误差分解与数据防泄漏纪律，系统推导现代一阶自适应优化器家族、学习率调度，以及正则化与归一化体系。
+
+\section{泛化理论、误差分解与数据纪律 / Generalization, Error Decomposition \& Data Discipline}
+
+\subsection{偏差、方差与贝叶斯最优误差 / Bias--Variance--Bayes Trade-off}
+
+评估模型在未见分布上的泛化能力，可将总体预测误差拆解为三个成分：
+\begin{enumerate}
+  \item \textbf{不可约误差 / 贝叶斯误差（Bayes Error）}：由数据生成过程固有的物理噪声、标签模糊性或特征信息缺失决定，是任何模型理论上均无法突破的误差下限。人类专家准确率或理论最优检测器（如高斯白噪声中的匹配滤波器）常被用作估计该下限的实用代理。
+  \item \textbf{可约偏差（Bias / 欠拟合）}：衡量模型训练集误差与贝叶斯误差的差距（即模型容量不足或优化尚未收敛导致的系统性误差）。缓解手段包括加深加宽网络、延长训练、选用更匹配的归纳偏置架构或减弱过度正则化。
+  \item \textbf{方差（Variance / 过拟合）}：衡量验证集误差高于训练集误差的“泛化缺口（Generalization Gap）”。当模型容量远超有效样本信息量时，网络会将训练集的随机噪声当作信号拟合。缓解手段包括扩增独立训练样本、施加显式或隐式正则化以及早停。
+\end{enumerate}
+
+\subsection{防数据泄漏规范与划分陷阱 / Data Splitting \& Leakage Prevention}
+
+无论优化器与正则化多精巧，只要评估流程发生数据泄漏（Data Leakage），所得实验结论便完全失真：
+\begin{itemize}
+  \item \textbf{三集严格物理隔离}：训练集（Train）更新参数，验证集（Validation）挑选超参数、早停点与决策阈值，测试集（Test）仅在所有建模决策彻底锁定后执行唯一一次最终报告。多次依赖测试集指标调参本质上是在“对测试集过拟合”。
+  \item \textbf{先划分、再预处理与增强（Split Before Preprocess / Augment）}：标准化统计量（均值 $\mu$、标准差 $\sigma$）、缺失值插补规则与 PCA 投影矩阵\textbf{只能从训练集拟合}后直接应用至验证/测试集；数据增强必须在划分之后仅对训练集实施，否则同一原始图像的不同裁剪/旋转版本将同时落入训练集与测试集，制造虚假高分。
+  \item \textbf{实体级隔离与时序禁跨越}：在包含同一受试者多段录音、同一患者多张医学影像的场景下，必须采用按个体分组的划分（如 Leave-One-Subject-Out）；在时间序列预测中必须严格执行时间顺序切分，严禁随机打乱未来时刻样本渗入训练特征窗。小样本场景下可采用 $K$-折交叉验证或嵌套交叉验证提高验证估计稳健性。
+\end{itemize}
+
+\section{非凸优化挑战与优化器演进谱系 / Non-Convex Challenges \& Optimizer Lineage}
+
+\subsection{高维损失地形的三大障碍 / Pathologies of Non-Convex Landscapes}
+
+\begin{itemize}
+  \item \textbf{鞍点远多于局部极小值}：在参数维度 $d$ 极高时，驻点（$\nabla \mathcal{L} = \mathbf{0}$）成为局部极小值要求海森矩阵全部 $d$ 个特征值均为正；指数级数量级上更常见的是部分方向曲率为正、部分为负的鞍点（Saddle Points）。小批量随机梯度噪声有助于逃离平坦鞍点。
+  \item \textbf{病态曲率与梯度尺度失衡}：若损失地形呈窄长峡谷（不同参数方向特征值相差数个数量级），统一全局学习率会陷入两难——步长过大在陡峭方向剧烈震荡发散，步长过小则在平坦谷底停滞不前。
+  \item \textbf{平坦极小值 vs.\ 尖锐极小值}：由于训练集与测试集的损失曲面之间存在微小的分布平移，宽广平坦的极小值（Wide/Flat Minima）在发生分布偏移时测试损失上升幅度显著小于尖锐极小值（Sharp Minima），因而具备更优泛化性能\cite{smith2018hyperparams}。
+\end{itemize}
+
+\subsection{自适应一阶优化器家族与 AdamW 解析 / Momentum, RMSProp, Adam \& AdamW}
+
+现代深度学习普遍采用小批量随机梯度下降（Minibatch SGD），既利用 GPU 向量化吞吐又借助批次随机噪声产生隐式正则化。为解决峡谷震荡与各参数梯度尺度异构问题，优化器历经了从动量累加到二阶矩自适应的演进（汇总于表~\ref{tab:optimizers}）：
+
+\begin{longtblr}[
+  caption = {深度学习核心一阶优化器更新规则与动力学特性对比 / First-Order Optimizers Comparison},
+  label = {tab:optimizers}
+]{
+  colspec = {Q[l,2.4cm] Q[l,5.5cm] Q[l,3.0cm] Q[l,3.8cm]},
+  hlines, vlines
+}
+优化器 & 核心更新方程（第 $t$ 步，梯度 $\mathbf{g}_t = \nabla \mathcal{L}(\theta_{t-1})$） & 关键超参数 & 优缺点与适用场景 \\
+Minibatch SGD & $\theta_t = \theta_{t-1} - \eta \mathbf{g}_t$ & 学习率 $\eta$ & 需精细手动调调度器；收敛稳定后在视觉任务上往往具备极佳泛化上限 \\
+SGD + Momentum & $\mathbf{v}_t = \beta \mathbf{v}_{t-1} + \mathbf{g}_t,\quad \theta_t = \theta_{t-1} - \eta \mathbf{v}_t$ & $\eta$, 动量 $\beta\approx 0.9$ & 累加历史同向分量加速谷底推进、抵消垂直高频震荡；视觉卷积网络经典基线 \\
+AdaGrad & $\mathbf{s}_t = \mathbf{s}_{t-1} + \mathbf{g}_t^2,\quad \theta_t = \theta_{t-1} - \frac{\eta}{\sqrt{\mathbf{s}_t + \epsilon}}\odot \mathbf{g}_t$ & $\eta, \epsilon$ & 稀松特征自适应降步长效果好；但 $\mathbf{s}_t$ 单调累积导致中后期有效学习率趋零过早停滞 \\
+RMSProp & $\mathbf{s}_t = \rho \mathbf{s}_{t-1} + (1-\rho)\mathbf{g}_t^2,\quad \theta_t = \theta_{t-1} - \frac{\eta}{\sqrt{\mathbf{s}_t + \epsilon}}\odot \mathbf{g}_t$ & $\eta, \rho\approx 0.9/0.99$ & 改用指数移动平均（EMA）遗忘远古梯度，消除 AdaGrad 早停缺陷；适合 RNN 等非平稳目标 \\
+Adam \cite{kingma2015adam} & $\mathbf{m}_t = \beta_1 \mathbf{m}_{t-1} + (1-\beta_1)\mathbf{g}_t$, $\mathbf{v}_t = \beta_2 \mathbf{v}_{t-1} + (1-\beta_2)\mathbf{g}_t^2$, $\hat{\mathbf{m}}_t = \frac{\mathbf{m}_t}{1-\beta_1^t}, \hat{\mathbf{v}}_t = \frac{\mathbf{v}_t}{1-\beta_2^t}$, $\theta_t = \theta_{t-1} - \eta \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}$ & $\beta_1=0.9$, $\beta_2=0.999$, $\epsilon=10^{-8}$ & 兼具动量惯性与逐参数自适应尺度，并对零初始化早期冷启动偏差做无偏修正；通用首选 \\
+AdamW \cite{loshchilov2019adamw} & $\theta_t = (1 - \eta\lambda)\theta_{t-1} - \eta \frac{\hat{\mathbf{m}}_t}{\sqrt{\hat{\mathbf{v}}_t} + \epsilon}$（$\mathbf{g}_t$ 仅含任务损失梯度） & 在 Adam 上增设解耦衰减 $\lambda$ & 修正 Adam+$L_2$ 耦合缩放缺陷，保证所有参数受到均等相对权重衰减；Transformer/大模型标配 \\
+\end{longtblr}
+
+\begin{conceptbox}[核心理论辨析：为什么 AdamW 不等价于 Adam 配合 $L_2$ 正则化？]
+对于标准 SGD，向损失添加正则项 $\frac{\lambda}{2}\|\theta\|_2^2$ 会向梯度注入 $\lambda\theta$，使得权重更新变成 $\theta \leftarrow (1 - \eta\lambda)\theta - \eta \mathbf{g}$，因此 $L_2$ 正则化与乘性权重衰减（Weight Decay）在数学上完全等价。但在自适应优化器 Adam 中，总梯度 $\tilde{\mathbf{g}}_t = \mathbf{g}_t + \lambda \theta_{t-1}$ 必须除以梯度二阶矩的平方根 $\sqrt{\hat{\mathbf{v}}_t}$：原本历史梯度方差较大的参数获得更大的分母 $\sqrt{\hat{\mathbf{v}}_t}$，导致施加于其上的 $L_2$ 惩罚也被同步大幅削弱！Loshchilov 与 Hutter 提出的 \textbf{AdamW} 将权重衰减从自适应分母路径中彻底“解耦”出来，无论各维梯度历史方差如何，每个参数均以一致比率 $(1 - \eta\lambda)$ 收缩，显著改善了现代视觉网络与 Transformer 的泛化极限与正则化超参数正交性\cite{loshchilov2019adamw}。
+\end{conceptbox}
+
+\section{学习率调度与超收敛 / Learning Rate Scheduling \& Super-Convergence}
+
+单一固定学习率难以兼顾“前期快速跨越鞍点/高原”与“后期精密落入极小值盆地”，且优化器往往需配合调度器协同工作：
+\begin{itemize}
+  \item \textbf{线性预热 + 余弦退火（Linear Warmup + Cosine Annealing）}：训练初始几百至数千步内将学习率从 $0$ 线性爬坡至峰值 $\eta_{\max}$（防止深层网络或 Transformer 在初始化阶段因较大随机梯度与未稳定的二阶矩估计引发早崩），随后沿余弦曲线平滑降至 $\eta_{\min}$：
+  \begin{equation}
+  \eta_t = \eta_{\min} + \frac{1}{2}(\eta_{\max} - \eta_{\min})\left(1 + \cos\left(\frac{\pi (t - T_w)}{T_{\max} - T_w}\right)\right).
+  \end{equation}
+  \item \textbf{验证集自适应衰减（\texttt{ReduceLROnPlateau}）}：当验证集指标在连续 $k$ 个 Epoch 内停止改善时按固定因子（如 $\times 0.1$）削减学习率，常配合耐心期（Patience）早停使用。
+  \item \textbf{周期性学习率与 1-Cycle 超收敛（Super-Convergence）}：Leslie Smith 发现，在一个训练周期内先将学习率大幅升至接近发散边界、再对称退火至极小值（同时动量 $\beta_1$ 反相先降后升），高学习率充当了强效隐式正则器，能促使网络直接跨越尖锐地形并收敛到宽广盆地，用远少于传统调度器的迭代步数实现\textbf{超收敛（Super-Convergence）}\cite{smith2018hyperparams}。若执行多周期余弦重启并在每次谷底保存权重快照，则可近乎零额外算力代价获得深度集成（Snapshot Ensembles）。
+\end{itemize}
+
+\section{正则化机制与归一化谱系 / Regularization \& Normalization Spectrum}
+
+\subsection{显式与隐式正则化工具箱 / Explicit \& Implicit Regularization}
+
+\begin{itemize}
+  \item \textbf{权重衰减（$L_2$）与稀疏约束（$L_1$）}：$L_2$ 通过惩罚大权重促使特征分散利用、压低函数导数 Lipschitz 常数并使曲线更平滑；$L_1$ 因棱角等高线接触坐标轴的特性将冗余特征权重精确推向零，适合结构剪枝与稀疏特征选择。
+  \item \textbf{Dropout 与集成视角}：训练期间对每层激活以保留概率 $p_{\text{keep}} = 1 - p$ 独立随机置零（即施以掩码伯努利噪声），迫使网络放弃对特定共适应神经元（Co-adaptation）的脆弱依赖，等效于同时近似训练指数级数量的共享权重子网络；工程中采用\textbf{反向 Dropout（Inverted Dropout）}在训练前向时将保留输出除以 $(1-p)$，从而保证推理阶段（\texttt{model.eval()}）直接恒等透传而无需任何额外缩放操作。
+  \item \textbf{早停（Early Stopping）}：从权重零点出发，迭代步数 $t$ 限制了参数远离原点的欧氏搜索半径。在线性模型二次损失近似下，有限步数早停在数学效果上等价于施加连续收缩的 $L_2$ 权重衰减。
+  \item \textbf{在线数据增强（Data Augmentation）}：通过随机裁剪、水平翻转、小角度仿射旋转、亮度抖动与频谱遮蔽等保持语义标签不变的变换，显式向学习目标注入领域几何与物理不变性。需严守“仅对训练集增强、验证/测试集保持确定性原貌”原则。
+\end{itemize}
+
+\subsection{归一化层全谱对比 / Normalization Axis Taxonomy}
+
+深层网络前向传播容易出现各层激活分布剧烈漂移与尺度失衡问题。归一化技术沿特定张量维度计算一阶矩 $\mu$ 与二阶矩 $\sigma^2$ 并做标准化与可学习仿射重构 $\hat{x} = \gamma \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta$，区别仅在于统计所跨越的张量切片维度（如表~\ref{tab:norm-layers} 所示）。图~\ref{fig:opt-taxonomy} 总结了本章优化与泛化控制系统的协同关系。
+
+\begin{longtblr}[
+  caption = {主流归一化层统计维度与工程约束对比 / Comparison of Normalization Layers},
+  label = {tab:norm-layers}
+]{
+  colspec = {Q[l,2.4cm] Q[l,3.6cm] Q[l,4.2cm] Q[l,4.5cm]},
+  hlines, vlines
+}
+归一化层 & 统计归一化维度（对 $N\times C\times H\times W$ 或 $B\times L\times D$） & 核心作用机制与优势 & 主要局限与工程陷阱 \\
+BatchNorm & 跨样本批维与空间维 $(N, H, W)$，每通道 $C$ 独立统计 & 平滑损失地形、加速收敛并提供微批噪声正则化；推理时可无损融合进前层卷积权重与偏置中 & 强依赖较大 Batch Size；\texttt{train()} 与 \texttt{eval()} 统计量来源迥异（易在推理单样本时若忘记切 \texttt{eval()} 引发崩溃）；不适用于变长序列 \\
+LayerNorm & 单样本内全体通道与特征维 $(D)$ 或 $(C,H,W)$ & 完全独立于 Batch Size，天然适配自回归解码、小批次或变长序列，是 Transformer 标配 & 抹平通道间全局尺度差异，对视觉局部纹理任务早期通常略逊于充分大 Batch 的 BatchNorm \\
+GroupNorm & 将 $C$ 个通道划为 $G$ 组，每样本在 $(C/G, H, W)$ 内统计 & 不受 Batch Size 约束（如检测/分割受限于高分辨率仅能取 $N=1,2$ 时显著优于 BN） & 多引入分组数 $G$ 超参数（常用 $G=32$）；需在通道特征相关性与统计稳定性之间权衡 \\
+RMSNorm & 省略均值中心化，仅按均方根 $\sqrt{\frac{1}{D}\sum x_i^2}$ 缩放 & 相比 LayerNorm 削减均值计算开销与归约同步成本，维持缩放不变性，在现代大模型（如 LLaMA 等）中成主流 & 失去偏移不变性，在极度偏斜激活上依赖后续线性偏置或残差流自适应平衡 \\
+\end{longtblr}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.6cm and 0.8cm,
+    blk/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, minimum width=3.5cm, minimum height=0.95cm, align=center, font=\small},
+    ctrl/.style={draw=MethodColor, fill=MethodColor!6!white, rounded corners=3pt, minimum width=3.3cm, minimum height=0.9cm, align=center, font=\small},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, AccentColor}
+  ]
+    \node[blk] (opt) {\textbf{梯度步长与方向动力学}\\Momentum（平滑峡谷震荡）\\Adaptive Scaling $1/\sqrt{\hat{v}_t}$（缩放平衡）};
+    \node[blk, right=of opt] (wd) {\textbf{解耦正则化控制}\\AdamW 乘性衰减 $(1-\eta\lambda)\theta$\\Dropout / 早停 / 数据增强};
+    \node[ctrl, below=0.75cm of opt] (sched) {\textbf{动态学习率调度}\\Warmup 防冷启发散\\Cosine / 1-Cycle 寻找平坦极小值};
+    \node[ctrl, below=0.75cm of wd] (norm) {\textbf{激活分布稳定化}\\BatchNorm / LayerNorm / GroupNorm\\改善海森条件数与梯流};
+    \path (sched.south) -- (norm.south) coordinate[midway] (optmid);
+    \node[blk, below=0.7cm of optmid, minimum width=8.2cm, draw=InsightColor, fill=InsightColor!6!white] (goal) {\textbf{联合目标：快速逃离鞍点与非凸高原 $\longrightarrow$ 稳定落入宽广平坦极小值（低泛化缺口）}};
+
+    \draw[arr] (opt) -- (wd);
+    \draw[arr] (sched) -- (opt);
+    \draw[arr] (norm) -- (wd);
+    \draw[arr] (sched.south) -- (goal.north -| sched);
+    \draw[arr] (norm.south) -- (goal.north -| norm);
+  \end{tikzpicture}
+  \caption{非凸优化动力学、学习率调度、归一化与正则化的协同框架 / Synergistic Optimization and Regularization System}
+  \label{fig:opt-taxonomy}
+\end{figure}
+
+\begin{examplebox}[周度实验 W4 对照实验：优化器横评与 283 万参数过拟合救赎]
+在严格的对照实验设计（锁定完全相同的初始化权重与数据流）下，MNIST 数据集上的五组消融得出以下清晰实证：
+\begin{enumerate}
+  \item \textbf{同起跑线五大优化器横评（15 轮）}：带合适动量的 \texttt{SGD+Momentum}（测试准确率 \textbf{98.97\%}）、\texttt{Adam}（\textbf{98.92\%}）与 \texttt{AdamW}（\textbf{98.95\%}）在收敛终端旗鼓相当，但自适应类优化器在前 3 轮的爬坡速度远快于纯 SGD 与未加权动量的局部设置。
+  \item \textbf{蓄意过拟合与四大正则化逐项消融（2,000 小样本上运行 283 万参数 \texttt{OverfitCNN}）}：未加任何正则化的基准模型迅速在第 15 轮记住全部训练样本（训练准确率 100\%），测试准确率仅停留在 \textbf{96.73\%}。在此完全相同的容量与样本约束下依次引入单一手段：\textbf{+$L_2$ 权重衰减}提升至 96.81\%，\textbf{+Dropout} 提升至 97.37\%，\textbf{+BatchNorm} 提升至 97.52\%；将三者叠加（\textbf{Combined}）跃升至 \textbf{98.06\%}；再叠加在线随机旋转与仿射\textbf{数据增强（Combined + Augmentation）}，测试准确率飙升至 \textbf{98.54\%}——将小样本场景下的测试集错误率从 3.27\% 削减了超过 \textbf{55\%}（降至 1.46\%），充分证明了“针对性数据增强 + 组合结构正则化”在稀缺数据下的决定性价值。
+\end{enumerate}
+\end{examplebox}

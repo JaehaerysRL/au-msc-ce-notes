@@ -1,0 +1,90 @@
+\chapter{迁移学习、多任务学习与基础模型 / Transfer Learning, Multi-Task Learning \& Foundation Models}
+\chaptermark{迁移、多任务与基础模型}
+\label{chap:transfer-mtl}
+
+现实工程往往面临“目标域标注数据极度稀缺，或训练全新大模型算力不可承受”的约束。迁移学习（Transfer Learning）、多任务学习（Multi-Task Learning, MTL）、领域自适应（Domain Adaptation）以及自监督基础模型（Foundation Models）构成了一套从不同角度跨任务、跨分布复用表征知识的统一方法论\cite{pan2010transfer}。
+
+\section{迁移学习形式化定义与分类谱系 / Formalism \& Taxonomy}
+
+遵循 Pan 与 Yang\cite{pan2010transfer} 的经典形式化定义，任何学习问题均由\textbf{域（Domain）}与\textbf{任务（Task）}两个元组唯一刻画：
+\begin{itemize}
+  \item \textbf{域 $\mathcal{D} = \{\mathcal{X}, P(X)\}$}：由特征空间 $\mathcal{X}$ 及其边缘概率分布 $P(X)$ 组成。若特征物理含义不变但样本群体分布改变（如健康人群与康复期患者），则 $P_S(X) \neq P_T(X)$ 即意味着\textbf{域偏移（Domain Shift）}。
+  \item \textbf{任务 $\mathcal{T} = \{\mathcal{Y}, f(\cdot)\}$}：由标签空间 $\mathcal{Y}$ 与目标条件分布 $P(Y \mid X)$（或预测函数 $f(x)$）组成。
+\end{itemize}
+给定源域 $\mathcal{D}_S$ 与源任务 $\mathcal{T}_S$、目标域 $\mathcal{D}_T$ 与目标任务 $\mathcal{T}_T$，当 $\mathcal{D}_S \neq \mathcal{D}_T$ 或 $\mathcal{T}_S \neq \mathcal{T}_T$ 时，利用源知识提升目标域上的预测函数学习即构成\textbf{迁移学习}。依据任务异同与标签可获得性，迁移学习划分为三大分支（如表~\ref{tab:transfer-taxonomy}）：
+
+\begin{longtblr}[
+  caption = {迁移学习三大分支形式化对比与典型场景 / Taxonomy of Transfer Learning},
+  label = {tab:transfer-taxonomy}
+]{
+  colspec = {Q[l,2.8cm] Q[l,3.1cm] Q[l,4.2cm] Q[l,4.6cm]},
+  hlines, vlines
+}
+迁移范式 & 形式化条件 & 标签条件与细分子类 & 典型场景 \\
+归纳迁移学习（Inductive） & $\mathcal{T}_S \neq \mathcal{T}_T$（域可同可异） & 目标域标签可用。源标签同时可用 $\to$ 多任务学习（MTL）；源标签不可用/忽略 $\to$ 自学学习 & 无人机仿真器预训练迁移至物理竞速；健康运动计步监测迁移至患者临床康复评估 \\
+直推式迁移 / 域自适应（Transductive） & $\mathcal{T}_S = \mathcal{T}_T$ 且 $\mathcal{D}_S \neq \mathcal{D}_T$ & 源域有大量标签，目标域通常无标签；特征空间相同仅边缘分布变化称为\textbf{协变量偏移（Covariate Shift）} & 电商白底商品检测迁移至自然街景；通用垃圾邮件过滤适配个人收件箱；人群睡眠分期模型个性化 \\
+无监督迁移学习（Unsupervised） & $\mathcal{T}_S \neq \mathcal{T}_T$ 且 $\mathcal{D}_S \neq \mathcal{D}_T$ & 源域与目标域均无可用标签 & 跨域无监督聚类、特征降维与密度估计 \\
+\end{longtblr}
+
+\begin{examplebox}[课程作业 2 案例辨析：计步器行为识别向患者康复预测的迁移]
+\textbf{问题}：源情境为利用计步器监测健康人群的运动锻炼水平；目标情境为利用同款计步器预测患者临床康复进展，二者域和任务分别有何变化？\\
+\textbf{剖析}：特征空间均是步数序列 $\mathcal{X}_S = \mathcal{X}_T$，但健康人群与患者的步态频率、活动基线分布迥异，故\textbf{域通过 $P(X)$ 发生变化}；同时目标从“估计日均活动量”变为“判断临床康复阶段（如稳步康复 vs.\ 过度劳累）”，标签空间与条件概率 $P(Y \mid X)$ 均已改变，故\textbf{任务也发生变化} ($\mathcal{T}_S \neq \mathcal{T}_T$)，总体属于\textbf{归纳迁移学习}。需补充一处边界考量：若将二者统一重定义为“估计同一标准化的活动强度得分”，则 $\mathcal{T}_S = \mathcal{T}_T$，问题将转化为纯域偏移的\textbf{直推式迁移（域自适应）}。
+\end{examplebox}
+
+\section{微调策略与参数高效迁移（PEFT） / Fine-Tuning Regimes \& PEFT}
+
+从大规模源数据（如 ImageNet 120 万张图 / 1,000 类，或大规模预训练语言模型）迁移至下游任务时，需根据目标数据规模、域相似性以及算力预算在“完全冻结”与“全量微调”之间做出精细抉择：
+
+\begin{enumerate}
+  \item \textbf{特征提取（Feature Extraction / 冻结主干）}：保留预训练卷积层或编码器全部权重并冻结，仅替换末尾分类头重新训练。训练极快且可训练参数极少，几乎不破坏预训练低层边缘/纹理知识，最适合目标数据极少且分布与源域高度接近的情形。
+  \item \textbf{分层解冻与差分学习率（Partial Unfreezing \& Differential LR）}：深层卷积与高层注意力模块对目标语义高度敏感，而浅层提取的是通用视觉/语言基元。适中数据量下，冻结早期通用层仅微调深层块与分类头，或放开全网微调但对主干施加更小学习率（如头部的 $0.1\times$），往往同时兼顾适应性与抗过拟合能力。
+  \item \textbf{适配器（Adapters）与低秩自适应（LoRA）}：面对百亿级基础模型，为每个下游任务保存一套全量微调权重在存储与部署上均不可行。\textbf{Adapters} 在原始冻结网络层间串联或并联插入极轻量级瓶颈非线性模块；\textbf{LoRA（Low-Rank Adaptation）}\cite{hu2022lora} 则将密集线性层权重增量约束在低秩子空间：
+  \begin{equation}
+  W = W_0 + \Delta W = W_0 + \frac{\alpha}{r} B A, \qquad B \in \mathbb{R}^{d \times r},\; A \in \mathbb{R}^{r \times k},\; r \ll \min(d, k).
+  \end{equation}
+  训练期冻结庞大原矩阵 $W_0$ 仅更新低秩因子 $A$（随机高斯初始化）与 $B$（全零初始化以保证训练起步等价于原模型），显存中的优化器状态削减几个数量级；部署推理时还可通过矩阵加法 $W_{\text{deploy}} = W_0 + \frac{\alpha}{r}BA$ 无损合并权重，实现\textbf{零额外推理延迟}。
+\end{enumerate}
+
+\begin{examplebox}[周度实验 W6 四制度实证：ResNet-18 蚂蚁与蜜蜂分类（244 张训练图 / 153 张验证图）]
+在每类仅约 120 张自然图像的极端小样本上，统一采用 ImageNet 通道均值/方差归一化与完全一致的数据增强流，对 ResNet-18（1,118 万参数）对比四种迁移制度：
+\begin{itemize}
+  \item \textbf{制度 1（从零随机初始化全训）}：可训参数 1,118 万，验证集准确率仅 \textbf{71.90\%}——小样本严重不足以从头学会稳定视觉表征；
+  \item \textbf{制度 2（全网全量微调，\texttt{lr=1e-3}）}：验证准确率跃升至 \textbf{94.77\%}；
+  \item \textbf{制度 3（冻结浅层 \texttt{layer1--3}，仅微调 \texttt{layer4 + fc}）}：可训参数 839 万，取得全场最佳 \textbf{96.73\%}（冻结浅层通用滤波器有效抑制了小数据过拟合）；
+  \item \textbf{制度 4（完全冻结卷积主干，仅训线性分类头 \texttt{fc}）}：仅 \textbf{1,026} 个可训练参数，以 5.9 秒极速训练（提速约 $3\times$）即达 \textbf{94.77\%}。
+\end{itemize}
+同时切记：使用任何预训练网络时，测试与下游数据\textbf{必须采用与源预训练一致的输入分辨率与通道归一化均值方差}，否则第一层卷积的输入分布即遭破坏。
+\end{examplebox}
+
+\section{多任务学习（MTL）与分位数不确定性校准 / Multi-Task Learning \& Calibrated Uncertainty}
+
+\textbf{多任务学习（Multi-Task Learning）}让单一共享主干网络（Shared Trunk）并行输出多个相互关联任务的分支预测头（Task-Specific Heads），通过复合损失联合优化：
+\begin{equation}
+\mathcal{L}_{\text{total}} = \sum_{k=1}^{K} \lambda_k \mathcal{L}_k(f_k(g_\theta(\mathbf{x})), y^{(k)}).
+\end{equation}
+多任务的梯度合力起到强效\textbf{隐式正则化（Implicit Regularization）}作用：模型不能仅仅拟合单一任务的噪声捷径，必须学习对所有分支均有益的通用底层表征，从而在数据有限时提升泛化表现。\textbf{工程核心挑战在于多任务损失尺度与梯度量级对齐}：在周度实验 W6 的旋转星形图像多任务学习（同时分类星角数量 $n \in \{3\dots 9\}$ 与连续宽度回归）中，离散交叉熵与未标准化像素宽度的 MSE 相差几个数量级；若直接等权相加，大尺度任务将完全吞噬另一任务的梯度信号。实践准则为先对回归目标做零均值单位方差标准化，再依据经验量纲校准权重系数 $\lambda_{\text{reg}}$（如取 $\lambda_{\text{reg}}=20$ 使两分支梯度模长同阶）。
+
+此外，在多头输出中引入非对称\textbf{分位数（Pinball）损失}，可让单个确定性网络直接输出校准后的预测区间而非仅预测条件均值：在 W6 噪声时间序列中间段补全（Inpainting）实验中，令网络对每个缺失步同时预测 $q_{0.1}$、$q_{0.5}$（中位数）与 $q_{0.9}$ 三个分位点，在独立测试网格上取得的 80\% 预测区间 $[q_{0.1}, q_{0.9}]$ 实测经验覆盖率达 \textbf{79.60\%}，实现了近乎无偏的概率校准。
+
+\section{高级域自适应与无监督对齐 / Advanced Domain Adaptation}
+
+当源域与目标域分布差异巨大且目标域毫无标签时，仅靠朴素微调无法克服偏移，课堂重点剖析了四类对齐机制：
+\begin{enumerate}
+  \item \textbf{基于梯度反转的域对抗训练（DANN / GRL）}\cite{ganin2016dann}：网络包含共享特征提取器 $G_f$、标签预测器 $G_y$ 与域判别器 $G_d$。前向时，$G_d$ 试图尽量准确地区分特征究竟来自源域还是目标域（最小化域分类损失 $\mathcal{L}_d$）；但在反向传播梯度流回 $G_f$ 的连接处插入\textbf{梯度反转层（Gradient Reversal Layer, GRL）}——前向作恒等映射，反向将梯度乘以 $-\lambda$。由此驱动极大极小博弈：$G_f$ 被迫剔除任何暴露域来源的特异性痕迹，学会让判别器无法分辨的\textbf{域不变特征（Domain-Invariant Features）}。
+  \item \textbf{域桥接（Domain Bridging）}：在源域与目标域样本之间构建语义平滑的中间过渡域（如 PatchMix Transformer 执行局部区域级混合与类别级替换），避免全局像素线性混叠带来的伪影歧义，缩短跨域泛化步长。
+  \item \textbf{双流特征映射与分布匹配}：例如面向可穿戴脑电图（EEG）跨被试迁移时，源域与目标域分别经过对应提取流并在隐空间引入显式分布距离匹配损失 $\mathcal{L}_M(f_S, f_T)$ 对齐特征流形。
+  \item \textbf{极简特征增广域自适应（Frustratingly Easy Domain Adaptation）}：Hal Daum\'e III 提出的经典构造通过显式三倍特征拷贝实现共享与私有特征解耦：对源域样本映射 $\Phi^S(x) = \langle x, x, 0 \rangle$，对目标域映射 $\Phi^T(x) = \langle x, 0, x \rangle$。前段权重学习跨域通用模式，后两段分别吸收源域与目标域各自独有的偏差，形式极简且理论解释力极强。
+\end{enumerate}
+
+\section{自监督预训练与基础模型生命周期 / Self-Supervised Foundation Models}
+
+现代基础模型（Foundation Models）摆脱了对千万级人工标注的依赖，其标准化生命周期包含两阶段：
+\begin{enumerate}
+  \item \textbf{海量无标注自监督预训练（Self-Supervised Pretraining）}：核心依赖两大代理任务范式：
+    \begin{itemize}
+      \item \textbf{对比学习（Contrastive Learning）}：将同一样本的不同数据增强视图或跨模态切片视作正样本对、批次内其余样本作负样本对，通过判别损失拉近正例表征、推远负例，迫使编码器捕获高阶语义不变性；
+      \item \textbf{掩码自编码重建（Masked Autoencoding / In-painting）}：随机遮蔽大比例输入块或词元并驱动编码器-解码器预测补全，迫使模型掌握底层的局部相关性与上下文结构约束。
+    \end{itemize}
+  \item \textbf{多范式下游适配}：预训练完成后剥离代理预训练头，既可通过全量/LoRA 微调接入轻量化任务头，亦可在百亿以上规模大语言模型中涌现出无需任何梯度更新的\textbf{上下文学习（In-Context / Zero-/Few-Shot Learning）}。
+\end{enumerate}
+以多导生理时序基础模型 \textbf{SleepFM2} 为前沿代表：系统输入涵盖 EEG/EOG、ECG、EMG 与呼吸信号等多模态通道，先经一维卷积切块嵌入，再输入集成旋转位置编码（RoPE）与 SwiGLU 的双阶段 Transformer，并在预训练阶段联合优化\textbf{留一模态对比损失（Leave-One-Out Contrastive Loss）与掩码重建损失}（$\mathcal{L} = \lambda_{\mathrm{CL}}\mathcal{L}_{\mathrm{CL}} + \lambda_{\mathrm{MAE}}\mathcal{L}_{\mathrm{MAE}}$），展现出优异的跨病种通用迁移潜力。

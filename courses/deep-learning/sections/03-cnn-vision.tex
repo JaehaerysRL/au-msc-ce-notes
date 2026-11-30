@@ -1,0 +1,129 @@
+\chapter{卷积神经网络、现代视觉主干与密集预测 / CNNs, Modern Vision Backbones \& Dense Prediction}
+\chaptermark{卷积网络与视觉架构}
+\label{chap:cnn-vision}
+
+图像天然具备二维空间局部相关性与全局平移对称性。直接将二维像素展平输入全连接多层感知机（MLP），不仅会破坏邻域拓扑结构，更会导致首层参数量随图像分辨率二次方膨胀而极易过拟合。卷积神经网络（CNN）通过局部感受野与参数共享将几何先验显式编码进网络拓扑\cite{lecun1998lenet,zhang2023d2l}，进而演化出从图像分类到目标检测与像素级语义分割的完整视觉体系。
+
+\section{卷积基础原语与诱导偏置 / Convolution Primitives \& Inductive Bias}
+
+\subsection{空间几何算子、参数量与特征图维度 / Spatial Geometry \& Dimensions}
+
+二维离散互相关（工程习惯称为卷积）将尺寸为 $K_h \times K_w$ 的可学习核在输入特征图 $(C_{\text{in}}, H_{\text{in}}, W_{\text{in}})$ 上以步长 $(S_h, S_w)$、填充 $(P_h, P_w)$ 滑动并跨所有输入通道求和。输出高度与宽度由下式精确决定：
+\begin{equation}
+H_{\text{out}} = \left\lfloor \frac{H_{\text{in}} - K_h + 2P_h}{S_h} \right\rfloor + 1, \qquad W_{\text{out}} = \left\lfloor \frac{W_{\text{in}} - K_w + 2P_w}{S_w} \right\rfloor + 1.
+\end{equation}
+\begin{itemize}
+  \item \textbf{算例验证（作业 1 问题 c）}：给定单通道 $30 \times 40$ 灰度图像，接入含 $5$ 个卷积核（核尺寸 $3 \times 2$、步长 $(1,1)$、\texttt{valid} 即零填充 $P=0$）的卷积层，其输出张量维度精确为 $C_{\text{out}} \times H_{\text{out}} \times W_{\text{out}} = \mathbf{5 \times 28 \times 39}$。该层总参数量为 $(C_{\text{in}} \cdot K_h \cdot K_w + 1) \cdot C_{\text{out}} = (1 \times 3 \times 2 + 1) \times 5 = 35$（完全独立于输入图像空间分辨率 $30\times 40$）。
+  \item \textbf{两重关键诱导偏置}：\textbf{局部性（Locality）}确保底层滤波器专注于边缘、角点等局域模式，仅靠堆叠深层逐渐扩大有效感受野；\textbf{平移等变性（Translation Equivariance）}保证物体在图像中平移时特征激活同步等量平移，使小样本下学到的特征可在全视野无缝复用。
+  \item \textbf{周度实验 W2 实证对比}：在仅含 4,000 张训练图像的 10 分类 MNIST 实验中，三层全连接 MLP（23.5 万参数）在训练集迅速记忆达到 100\% 准确率，测试集仅停留于 \textbf{95.00\%}（5.00\% 泛化缺口）；而结合二维卷积、BatchNorm、轻量 Dropout 与几何增强的现代紧凑型 CNN，测试准确率直接跃升至 \textbf{99.50\%}（错误率骤降 90\%），直接验证“结构化归纳偏置优于盲目堆叠全连接参数”。
+\end{itemize}
+
+\subsection{$1\times 1$ 卷积、池化、全局池化与转置卷积 / $1\times 1$ Convs, Pooling \& Upsampling}
+
+\begin{itemize}
+  \item \textbf{$1\times 1$ 卷积核的本质}：在空间维度退化为单点操作，本质上等价于\textbf{在每个像素坐标上独立共享权重地执行通道全连接混合（MLP over Channels）}。广泛用于特征维度升降（Bottleneck 压缩算力）及取代分类末端的巨大全连接展平层。
+  \item \textbf{池化层（Pooling）与全局平均池化（GAP）}：最大池化（Max Pooling）提供对微小局部平移的近似不变性并缩减空间算力；现代架构常改用步长卷积（Strided Conv）将下采样融入可学习变换，并在网络末端以全局平均池化（Global Average Pooling）直接将每个通道压成单个标量均值，彻底抹除“分类器参数与输入分辨率耦合”的限制，大幅削减过拟合风险。
+  \item \textbf{转置卷积（Transposed Convolution / \texttt{ConvTranspose2d}）}：通过反向转置卷积线性算子实现空间分辨率上采样，是将低维隐变量或瓶颈语义恢复到原图尺度的核心算子（见于 FCN、U-Net 与 DCGAN 生成器）。\textbf{工程注意事项}：为消除上采样重叠不均引起的棋盘格伪影（Checkerboard Artifacts），核尺寸应尽量设为步长的整数倍（如 $k=4, s=2, p=1$），或在现代架构中改用“双线性插值/最近邻上采样 + 普通 $3\times 3$ 卷积”替代。
+\end{itemize}
+
+\section{现代视觉主干网络演进 / Evolution of Modern Vision Backbones}
+
+表~\ref{tab:vision-backbones} 系统比较了计算机视觉从早期雏形到现代深层残差及注意力主干架构的核心突破。
+
+\begin{longtblr}[
+  caption = {经典与现代视觉主干网络架构演进对比 / Vision Backbone Architecture Lineage},
+  label = {tab:vision-backbones}
+]{
+  colspec = {Q[l,2.6cm] Q[l,4.6cm] Q[l,3.8cm] Q[l,3.7cm]},
+  hlines, vlines
+}
+代表架构 & 核心结构创新 & 解决的关键痛点 & 实验与工程启示 \\
+LeNet-5 (1998) \cite{lecun1998lenet} & 卷积 $\to$ 池化交替堆叠 + 全连接输出（约 6.2 万参数） & 实现小尺度手写字符端到端平移不变识别 & W3 完整 MNIST 测试达 96.81\%（数字 8 最易混淆 94.76\%） \\
+AlexNet (2012) \cite{krizhevsky2012alexnet} & 大核降采样、ReLU 激活、Dropout(0.5)、双 GPU 分组（约 57M 参数） & 突破深层梯度饱和与单卡显存限制 & 全连接层占绝大部分参数，小数据集直接随机初始化易过拟合 \\
+VGG (2014) & 全程以多个串联小核 ($3\times 3$) 替代单一大型卷积核 & 同等感受野下参数更少且注入更多非线性映射 & 结构规整极易迁移，但无残差直连导致 20 层以上优化困难 \\
+GoogLeNet / Inception & 并行多分支尺度卷积 ($1\times 1, 3\times 3, 5\times 5$) + Bottleneck 降维 & 解决多尺度目标捕获与算力/参数激增矛盾 & 通过 $1\times 1$ 先压缩通道再做空间大核卷积显著省算力 \\
+ResNet (2015) \cite{he2016resnet} & 跳跃恒等连接 $y = \mathcal{F}(x) + x$，令网络学习残差 $\mathcal{F}(x)$ & 解决超深网络的\textbf{退化问题}（随深度增加训练误差反而升高） & 反向梯度含恒等项 $I + \frac{\partial \mathcal{F}}{\partial x}$，将可训练深度扩展至上百层 \\
+DenseNet (2017) & 密集跨层通道拼接 $x_l = H_l([x_0, x_1, \dots, x_{l-1}])$ & 最大化跨层特征复用与底层梯度直达监督 & 参数效率高，但前向拼接生成的大量中间特征图显存占用大 \\
+ViT (2020) \cite{zhang2023d2l} & 图像切片为 Patch 序列 + 位置编码 + 纯 Transformer 编码器 & 摆脱卷积局部视野限制，获得全局图像交互建模能力 & 缺乏平移与局部归纳偏置，小数据逊于 CNN，千万级预训练后超越 CNN \\
+\end{longtblr}
+
+\begin{conceptbox}[深度聚焦：ResNet 如何从根本上克服网络退化？]
+随着纯叠层网络深度突破 20 层，实验观察到训练误差与测试误差\textbf{同步恶化}——这并非过拟合，而是深度非线性堆叠导致的\textbf{优化退化（Degradation Problem）}：若浅层网络已学到足够好的表征，理论上新增堆叠层只需学成一个恒等映射 $H(x) = x$ 即可保证性能不降，但由 ReLU 构成的非线性网络极难精准拟合纯恒等变换。ResNet\cite{he2016resnet} 通过跳跃连接（Skip Connection）将其重构为：
+\begin{equation}
+\mathbf{y} = \mathcal{F}(\mathbf{x}; \{W_i\}) + \mathbf{x}.
+\end{equation}
+由此产生三重优势：（1）若某层最优操作即恒等透传，优化器只需将残差分支权重推向零（$\mathcal{F}(\mathbf{x}) \to \mathbf{0}$），这在权重衰减与为零均值初始化的配合下极其容易；（2）反向传播导数为 $\frac{\partial \mathcal{L}}{\partial \mathbf{x}} = \frac{\partial \mathcal{L}}{\partial \mathbf{y}}\big(I + \frac{\partial \mathcal{F}}{\partial \mathbf{x}}\big)$，提供了不受连乘权重衰减影响的“梯度高速公路”；（3）可视化滤波归一化损失地形证实，残差连接能够极大消除高维曲面中的病态混沌区域并使其高度平滑。当特征图尺度或通道数需要变更时，仅在捷径通路中插入 $1\times 1$ 卷积完成维数对齐（Projection Shortcut）。
+\end{conceptbox}
+
+\section{目标检测：定位、NMS 与 mAP 评估体系 / Object Detection}
+
+图像级分类仅输出全局类别概率，目标检测则需同时给出视野内全部实例的紧密边界框（Bounding Box）坐标 $(x_1, y_1, x_2, y_2)$、前景类别与置信度得分：
+\begin{itemize}
+  \item \textbf{双阶段检测演进（R-CNN $\to$ Fast R-CNN $\to$ Faster R-CNN）}：早期 R-CNN 对外部提取的数千个候选框独立运行 CNN 极为低效；Fast R-CNN 改为先对整图运行主干网络再用 RoI Pooling 提取候选区域特征；\textbf{Faster R-CNN}\cite{ren2015fasterrcnn} 彻底引入全卷积\textbf{区域提议网络（RPN）}，依托多尺度锚框（Anchors）端到端协同生成前景提议，并采用消除量化取整误差的 RoI Align 抽取对齐特征。训练时并行联合优化 RPN 前景二分类、RPN 偏移回归、RoI 多分类以及 RoI 边界框精调\textbf{四项多任务损失}。
+  \item \textbf{单阶段检测器（YOLO 家族）}：摒弃独立区域提议阶段，将图像划分作规律网格并由一次前向卷积同时预测各格锚框的类别与几何坐标回归。牺牲极微小的极小目标定位精度，换取实时级高帧率推理吞吐。
+  \item \textbf{交并比（IoU）、非极大值抑制（NMS）与 mAP 度量}：
+    \begin{enumerate}
+      \item \textbf{IoU（Intersection over Union）}：定义预测框 $A$ 与真值框 $B$ 的重合质量为 $\mathrm{IoU}(A,B) = \frac{|A\cap B|}{|A\cup B|} = \frac{|A\cap B|}{|A| + |B| - |A\cap B|}$。在课程作业 2 算例验证中，四组对比框的 IoU 依次为 $4/14 = 0.286$、$9/25 = 0.360$、$6/13 = 0.462$ 与 $6/12 = 0.500$。通常以 $\mathrm{IoU} \ge 0.5$（如 PASCAL VOC）或在 $0.50\text{:}0.95$ 区间取均值（如 COCO）判定真阳性（TP）。
+      \item \textbf{NMS 后处理}：同一物体周围常产生大量高度重叠的冗余预测框。NMS 按置信度降序选取最高分框并剔除所有与其 IoU 超过阈值的同类别冗余框。
+      \item \textbf{AP 与 mAP 精确计算（作业 2 问题 e）}：评估单类性能时，必须先将全部检测按预测\textbf{置信度降序排列}，沿该序列累计 $\mathrm{Precision}(k) = \frac{\mathrm{TP}_k}{k}$ 与 $\mathrm{Recall}(k) = \frac{\mathrm{TP}_k}{N_{\text{GT}}}$，随后自右向左执行单调包络平滑（$p_{\text{interp}}(r) = \max_{\tilde{r} \ge r} p(\tilde{r})$），最终计算平滑 Precision-Recall 曲线下面积（AP）。在课程作业 2 的猫狗双类别算例中（共 3 只猫、4 条狗），按置信度重排积分得到 $\mathrm{AP}_{\text{cat}} = 0.8333$、$\mathrm{AP}_{\text{dog}} = 0.9167$，均值精度 $\mathbf{\mathrm{mAP} = 0.875}$。
+    \end{enumerate}
+\end{itemize}
+
+\section{语义分割与空间密集预测 / Semantic Segmentation \& Dense Prediction}
+
+语义分割旨在实现像素级分类（输入 $3\times H\times W \to$ 输出 $K\times H\times W$ 类别概率图；如作业 2 所析，对于 $1024\times 768\times 3$ 的 7 类分割图像，独热编码目标张量总元素数为 $1024\times 768\times 7 = 5{,}505{,}024$，工程上通常直接存为整数索引张量配合交叉熵以节省 $K$ 倍内存）。
+\begin{itemize}
+  \item \textbf{全卷积网络（FCN）}：移除图像分类网络末端的全连接层，以 $1\times 1$ 卷积核与转置卷积上采样替代。其关键特性在于网络参数完全与输入尺寸解耦，可接受任意分辨率输入并产出按比例缩放的稠密预测图。
+  \item \textbf{U-Net 对称编解码与跳跃拼接\cite{ronneberger2015unet}}：纯编解码结构在下采样瓶颈期不可避免地丢失细粒度边界定位信息。U-Net 构造了高度对称的收缩（编码器）与扩张（解码器）路径，并在相同分辨率层级之间架设\textbf{长距离跨层特征拼接（Skip Concatenation）}，将包含高分辨率边缘纹理的浅层特征与富含全局语义的深层上采样特征沿通道维直接拼接融合（参见图~\ref{fig:vision-arch}）。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.5cm and 0.75cm,
+    blk/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=1.85cm, minimum height=0.65cm, align=center, font=\footnotesize},
+    op/.style={draw=AccentColor, fill=AccentColor!10!white, circle, minimum size=0.55cm, inner sep=1pt, font=\footnotesize\bfseries},
+    arr/.style={-{Stealth[length=2mm]}, thick, PrimaryColor},
+    skip/.style={-{Stealth[length=2mm]}, thick, dashed, MethodColor}
+  ]
+    % Left side: ResNet Block
+    \node[blk] (rx) {$\mathbf{x}$};
+    \node[blk, below=0.55cm of rx] (rc1) {Conv $3\times 3$ + BN + ReLU};
+    \node[blk, below=0.45cm of rc1] (rc2) {Conv $3\times 3$ + BN};
+    \node[op, below=0.5cm of rc2] (radd) {$+$};
+    \node[blk, below=0.45cm of radd] (rout) {ReLU($\mathcal{F}(\mathbf{x})+\mathbf{x}$)};
+
+    \draw[arr] (rx) -- (rc1);
+    \draw[arr] (rc1) -- (rc2);
+    \draw[arr] (rc2) -- node[right, font=\scriptsize]{$\mathcal{F}(\mathbf{x})$} (radd);
+    \draw[skip] (rx.east) -- ++(1.65,0) |- node[pos=0.25, right, font=\scriptsize]{Identity} (radd.east);
+    \draw[arr] (radd) -- (rout);
+    \node[below=0.25cm of rout, font=\footnotesize\bfseries, color=PrimaryColor] {(a) ResNet 残差单元};
+
+    % Right side: Compact 3-level U-Net
+    \node[blk, right=3.0cm of rx] (u_e1) {Enc 1 ($H\times W$)};
+    \node[blk, right=2.2cm of u_e1] (u_d1) {Dec 1 + 预测图};
+    \node[blk, below=0.55cm of u_e1] (u_e2) {Enc 2 ($\frac{H}{2}\times \frac{W}{2}$)};
+    \node[blk, below=0.55cm of u_d1] (u_d2) {Dec 2 ($\frac{H}{2}\times \frac{W}{2}$)};
+    \path (u_e2.south) -- (u_d2.south) coordinate[midway] (umid);
+    \node[blk, below=0.55cm of umid, draw=InsightColor, fill=InsightColor!8!white] (u_bot) {Bottleneck ($\frac{H}{4}\times \frac{W}{4}$)};
+
+    \draw[arr] (u_e1) -- node[left, font=\scriptsize]{Pool} (u_e2);
+    \draw[arr] (u_e2.south) |- (u_bot.west);
+    \draw[arr] (u_bot.east) -| (u_d2.south);
+    \draw[arr] (u_d2) -- node[right, font=\scriptsize]{UpConv} (u_d1);
+    \draw[skip] (u_e1) -- node[above, font=\scriptsize]{Skip Concat} (u_d1);
+    \draw[skip] (u_e2) -- node[above, font=\scriptsize]{Skip Concat} (u_d2);
+    \node[below=0.25cm of u_bot, font=\footnotesize\bfseries, color=PrimaryColor] {(b) U-Net 编解码跨层拼接};
+  \end{tikzpicture}
+  \caption{残差跳跃连接（ResNet）与编解码通道拼接（U-Net）结构比较 / Residual Addition vs.\ U-Net Skip Concatenation}
+  \label{fig:vision-arch}
+\end{figure}
+
+\begin{examplebox}[周度实验 W5 密集预测取证：U-Net 掩码缺陷与 Faster R-CNN 极速迁移]
+在面向迪拜航拍遥感图的 6 类语义分割与面向宠物的目标检测实验中，暴露并解决了两类极具代表性的真实工程陷阱：
+\begin{enumerate}
+  \item \textbf{数据集标签元数据核查（Data Forensics）}：原始 JSON 元数据中的建筑与荒地十六进制色彩编码与实际掩码 PNG 文件发生互换，且掩码边缘存在未在官方列表声明的纯黑填充像素（\texttt{\#000000}）。若未在训练前执行可视化抽检与映射核对，朴素字典解析会悄然丢失大量像素或训练出彻底颠倒的分类头；同时由于道路仅占像素总量的 7.6\%，单纯交叉熵倾向于忽略少数类，将\textbf{逐像素交叉熵与宏平均 Soft Dice 损失联合优化}显著改善了精细轮廓召回。
+  \item \textbf{预训练检测头的惊人收敛速度}：在宠物头部检测任务中，基于 COCO 预训练的 ResNet-50-FPN Faster R-CNN 在仅替换最后 3 类预测头、微调前测试 $\mathrm{mAP@0.5}$ 为 $0.003$；在 400 张图像上仅训练 \textbf{1 个 Epoch} 即骤升至 \textbf{0.978}，6 个 Epoch 后达到 \textbf{0.996}。这充分证明大规模预训练骨干与 RPN 已具备通用物体边界与局部质感提议能力，微调仅需校准任务顶层的类别线性投影。
+\end{enumerate}
+\end{examplebox}

@@ -1,0 +1,95 @@
+\chapter{超参数优化、计算性能与 PyTorch 工程调试实践 / HPO, Performance \& PyTorch Engineering}
+\chaptermark{超参数优化与 PyTorch 工程实践}
+\label{chap:hpo-engineering}
+
+深度神经网络从概念验证走向可靠复现与大规模高效运行，高度依赖严谨的超参数优化（HPO）、底层硬件与并行系统意识，以及系统化的排错调试规范\cite{zhang2023d2l}。本章整合课程第 11/12 讲、D2L 第 13/19 章以及 PyTorch 工程调试手册核心沉淀，构建从超参数搜索到 GPU 内存与故障定位的完整闭环。
+
+\section{超参数优化（HPO）与实验科学 / Hyperparameter Optimization}
+
+超参数（学习率、批大小、衰减系数、优化器类别、深度/宽度等）无法通过梯度下降内生学得，必须在配置空间 $\mathcal{X}$ 内求解昂贵黑盒最优化 $\mathbf{x}^* = \arg\min_{\mathbf{x}\in\mathcal{X}} f(\mathbf{x})$，其中每次评估 $f(\mathbf{x})$ 对应一次完整的模型训练，开销高昂、不可求导且带有随机种子噪声（参见 D2L 第 19 章）。
+
+\subsection{搜索策略谱系：随机搜索、贝叶斯与异步多保真度 / HPO Strategies}
+
+\begin{enumerate}
+  \item \textbf{尺度选择铁律}：学习率 $\eta$ 与权重衰减 $\lambda$ 等跨越多个数量级的尺度敏感超参数，\textbf{必须在对数均匀尺度（Log-Uniform，$\eta = 10^u$）上采样}，否则绝大部分试验点将浪费在 $10^{-2}$ 到 $10^{-1}$ 的狭隘高值发散区间。
+  \item \textbf{网格搜索 vs.\ 随机搜索 vs.\ 加噪旋转网格}：Bergstra 与 Bengio\cite{bergstra2012random} 从理论上论证：当 $d$ 维配置空间中实际只有少数“有效维度”主导性能时，均匀网格每维取 $m$ 点耗费 $m^d$ 次评估却在重要维度上仅探得 $m$ 个去重投影点；而同算力下的\textbf{随机搜索（Random Search）}在每个维度的投影上均拥有 $m^d$ 个各不相同的取值，覆盖粒度高出几个数量级。兼顾覆盖均匀性与零重复的折中方案为\textbf{旋转网格（Rotated Grid）}或\textbf{加噪网格（Noisy Grid）}。
+  \item \textbf{贝叶斯优化（Bayesian Optimization）}：基于历史评估点拟合轻量概率代理模型（如高斯过程 GP 或树结构 Parzen 估计 TPE），依托采集函数（EI / UCB）在“探索高不确定未知区域”与“开发已知高收益邻域”之间做序列化决策。
+  \item \textbf{多保真度优化：连续减半（SH）、Hyperband 与 ASHA}：多数劣质配置在训练最初几个 Epoch 即已明显落后，无需烧完完整预算。定义低保真资源量（如训练轮数 $r_{\min} \to r_{\max}$）：
+    \begin{itemize}
+      \item \textbf{连续减半（Successive Halving）}：起始投放 $N$ 个配置各跑 $r_{\min}$ 轮，每层晋级前 $1/\eta$ 优胜者并将预算乘以 $\eta$（若共 $K$ 阶，则相比全量跑完 $N$ 组省下 $\approx \eta^{K-1}/K$ 倍算力；缺点是可能误杀“后期弯道超车”的强正则配置，\textbf{Hyperband} 通过并行执行多种起始预算括号缓解该权衡）。
+      \item \textbf{异步连续减半（ASHA）\cite{li2020asha}}：消除同步阶段等待最慢工作机（Straggler）造成的算力空转——一旦有算力空闲且当前阶梯已有至少 $\eta$ 个待晋升已完成记录中排名前 $1/\eta$ 的候选者，立即异步提拔至下一梯级；否则直接开启全新配置，在 Ray Tune / Optuna 中实现近线性多卡扩展加速。
+    \end{itemize}
+\end{enumerate}
+
+\subsection{纪律化调参法则、实验追踪与架构搜索 / Disciplined Rules, MLOps \& NAS}
+
+\begin{itemize}
+  \item \textbf{Leslie Smith 调参准则\cite{smith2018hyperparams}}：（1）搜索边界必须向外延伸至触发发散的临界点，摸清“可训练区域（Region of Trainability）”的上下界；（2）优先提高学习率加速收敛并充分发挥其强隐式正则效应，同时下调过剩的显式 Dropout/WD 强度以免多机制冲突叠加；（3）比较不同 Batch Size 时，损失函数必须统一设为 \texttt{reduction='mean'} 保证梯度尺度和量纲可比，且横轴必须按\textbf{墙钟时间或总浮点运算次数（FLOPs）}而非单纯 Epoch 数对齐。
+  \item \textbf{实验追踪（MLOps）与统计显著性}：使用 Weights \& Biases、Comet 或 MLflow 自动记录超参数、Git 代码版本、GPU 利用率曲线与增量最优验证精度；单变量敏感度分析至少跨越 \textbf{5 个以上}典型取值点以防将噪声曲线误读为单调趋势；最终方法比较必须跨多个随机种子汇报均值与方差并执行 $t$-检验或置换检验。
+  \item \textbf{损失地形理论与神经架构搜索（NAS）}：信息瓶颈理论将逐层网络刻画为在最小化输入冗余互信息 $I(X;Z)$ 与最大化目标相关性 $I(Y;Z)$ 间求取折中；神经架构搜索从早期耗费数百 GPU 的强化学控制搜索演进为权重共享超网与可微松弛 \textbf{DARTS}，乃至无需任何训练、仅测未初始化网络单批次 ReLU 二值编码汉明距离的 \textbf{Training-Free NAS}。
+\end{itemize}
+
+\section{PyTorch 系统架构与大规模计算性能 / PyTorch Systems \& Computational Performance}
+
+\subsection{\texttt{nn.Module} 对象契约与高吞吐数据管线 / Module Lifecycle \& Data Pipeline}
+
+\begin{itemize}
+  \item \textbf{参数、缓冲区与模块注册契约}：在自定义 \texttt{nn.Module} 中，必须将待优化权重声明为 \texttt{nn.Parameter}，将非可导持久统计量（如 BatchNorm 移动均值或位置编码表）通过 \texttt{register\_buffer} 注册，绝不能直接挂接未注册的普通张量属性！否则调用 \texttt{model.to(device)} 跨设备搬运或导出 \texttt{state\_dict()} 时，未注册张量会滞留在 CPU 上并在前向计算中引发跨设备崩溃。
+  \item \textbf{训练/评估态与推理零开销控制}：评估阶段务必成对配合 \texttt{model.eval()}（锁定 Dropout 与 BN 行为）与 \texttt{torch.inference\_mode()}（或 \texttt{torch.no\_grad()}，彻底禁用激活缓存与计算图构建，大幅削减显存并提速）。
+  \item \textbf{高效 \texttt{DataLoader} 吞吐与 Windows \texttt{spawn} 陷阱}：利用异步多进程预取（\texttt{num\_workers}）与锁页内存（\texttt{pin\_memory=True}）掩盖主机至设备 H2D 传输延迟。而在 Windows 平台多进程工作机制采用 \texttt{spawn}（而非 Linux 默认 \texttt{fork}）启动全新子进程，因而要求（参见作业 1）：（1）自定义数据集类必须定义在可被 \texttt{import} 的独立模块中，不能仅停留在交互式 Notebook 主单元内；（2）不可序列化（Not Picklable）的压缩包或数据库文件句柄绝不能在 \texttt{\_\_init\_\_} 预先打开，必须推迟到各工作进程首次调用 \texttt{\_\_getitem\_\_} 时按进程 ID 懒加载打开。
+\end{itemize}
+
+\subsection{自动混合精度（AMP）、显存解剖与分布式并行 / AMP, Memory Anatomy \& Distributed Training}
+
+在现代深度学习系统中，算力利用率与显存上限是核心瓶颈（整合 D2L 第 13 章与 Notion \texttt{PartE2} 进阶要点）：
+\begin{enumerate}
+  \item \textbf{AMP 混合精度计算}：常规矩阵乘法前向/反向采用半精度加速 Tensor Core 吞吐，同时主权重拷贝与权重累加保持 FP32。\textbf{FP16 vs.\ BF16 关键差异}：FP16 仅含 5 位指数位，极易因微弱反向梯度下溢归零，因此必须搭配 \texttt{GradScaler} 对损失先放大（防下溢）、再于优化器更新前反缩放（若溢出跳过步进）；而现代硬件支持的 BF16 拥有与 FP32 完全一致的 8 位指数位动态范围，彻底免除梯度缩放器即可稳定训练大模型。
+  \item \textbf{单卡显存四重结构与 OOM 缓解}：采用 Adam 混合精度训练 $\Psi$ 参数大模型时，静态显存基线即高达 $\approx \mathbf{16\Psi}$ 字节（2B FP16 权重 + 2B FP16 梯度 + 4B FP32 主权重备份 + 8B Adam 一/二阶矩状态），另外还叠加随序列长度与 Batch Size 增长的动态\textbf{前向中间激活}。\textbf{激活检查点（Activation Checkpointing）}丢弃部分中间激活、反向传播时临时重算，以约 33\% 额外算力开销将激活显存由 $\mathcal{O}(L)$ 压低至 $\mathcal{O}(\sqrt{L})$。
+  \item \textbf{分布式并行策略（DDP / FSDP / 3D 并行）}：表~\ref{tab:distributed} 对照了多卡扩展架构的核心取舍。此外，利用 \texttt{torch.compile} 执行算子融合能够将多次逐元素计算合为单一内核减少 HBM 往返读写，提升模型算力利用率（MFU）；配合 \texttt{torch.profiler} 识别数据加载或内核启动气泡；部署期则依托 \texttt{torch.export} / ONNX、\textbf{Conv--BN 权重融合}及 INT8/INT4 量化压缩推理体积。
+\end{enumerate}
+
+\begin{longtblr}[
+  caption = {主流多 GPU 分布式训练并行模式对比（以 $\Psi$ 参数量、$N$ 卡混合精度 Adam 为基准）/ Distributed Training Comparison},
+  label = {tab:distributed}
+]{
+  colspec = {Q[l,2.6cm] Q[l,3.8cm] Q[l,4.1cm] Q[l,4.2cm]},
+  hlines, vlines
+}
+并行模式 & 每卡静态模型显存占用 & 跨卡通信原语与开销 & 适用边界与瓶颈 \\
+DDP（数据并行） & 完整保留全部副本：$\approx 16\Psi$ 字节 & 仅反向传播执行一次梯度 AllReduce 同步（可与反向计算重叠） & 模型能完全塞入单卡显存时的首选，扩展效率极高 \\
+ZeRO-1 / ZeRO-2 & 依次切分优化器状态与梯度（最低降至 $2\Psi + \frac{14\Psi}{N}$） & 将 AllReduce 拆为 ReduceScatter + AllGather，总通信量与 DDP 等价 & 单卡装得下模型与前向激活，但优化器状态溢出显存时首选 \\
+FSDP（ZeRO-3） & 权重、梯度、优化器全面跨卡切分：$\approx \frac{16\Psi}{N}$ 字节 & 前向与反向每层前实时 AllGather 聚拢全层参数，通信频次最高（约 $1.5\times$） & 单卡彻底装不下权重的大模型基石，配合激活检查点扩展至千亿级 \\
+TP / PP（张量/流水线并行） & 将单层大矩阵或模型不同层级拆分到多卡 & TP 需高频低延迟 NVLink 同步；PP 存在流水线启动与排空“气泡（Bubble）” & 超节点内跨卡协作（TP）与跨节点多机百亿/千亿训练（PP） \\
+\end{longtblr}
+
+\section{系统化排错、调试清单与 AI 伦理准则 / Systematic Debugging \& Responsible AI}
+
+结合周度 GPU 调试实验（W8）与工程实践手册（\texttt{PartE3}），表~\ref{tab:debug-pitfalls} 与五步排查法总结了深度学习开发中最具破坏性的静默缺陷及快速定位机制。
+
+\begin{longtblr}[
+  caption = {PyTorch 高频工程错误与静默陷阱速查表 / High-Frequency PyTorch Bugs \& Silent Pitfalls},
+  label = {tab:debug-pitfalls}
+]{
+  colspec = {Q[l,3.1cm] Q[l,5.5cm] Q[l,6.1cm]},
+  hlines, vlines
+}
+陷阱类型 & 错误根因机理 & 标准规范与防呆校验 \\
+\texttt{Module.to()} vs.\ \texttt{Tensor.to()} 不一致（W8 案例） & \texttt{model.to(device)} 为原地修改（In-place）；而 \texttt{tensor.to(device)} 返回的是新分配副本，若未接住返回值则数据仍留原设备 & 永远用 \texttt{x = x.to(device)} 重绑定赋值；全部模型常量张量均注册为 \texttt{Parameter} 或 \texttt{Buffer} \\
+静默广播导致矩阵误扩展 & 预测值 $(B, 1)$ 与标签 $(B,)$ 相减不报错而是悄悄扩展成 $(B, B)$ 矩阵再求均值，指标虚假收敛 & 在关键损失入口前显式断言预测与目标维度严格一致（或统一 \texttt{squeeze} 后校验） \\
+非连续视图调用 \texttt{view()} & \texttt{transpose}/\texttt{permute} 后张量逻辑序与底层 \texttt{strides} 脱节，直接 \texttt{view()} 抛出运行时错误 & 先调用 \texttt{.contiguous().view(...)} 或直接采用语义安全的 \texttt{.reshape(...)} \\
+遗忘 \texttt{zero\_grad()} 或缺失 \texttt{detach()} & 梯度默认累加导致优化步长无限混叠失控；GAN 判别器或目标网络误带计算图拖垮生成器或报错 & 标准循环固定次序：\texttt{zero\_grad(set\_to\_none=True) -> forward -> backward -> step} \\
+可复现性失控 & Python、NumPy、PyTorch CPU/CUDA 与多进程 \texttt{DataLoader} 拥有各自独立状态生成器 & 统一设定四重随机种子、配置工作进程 \texttt{worker\_init\_fn}；注意完全确定性 cuBLAS 配置以牺牲部分内核速度为代价 \\
+\end{longtblr}
+
+\begin{methodbox}[五步训练异常排查协议（Systematic Triage Checklist）]
+当模型出现损失不降、准确率停留在盲猜水平或突变 \texttt{NaN} 时，严禁盲目调参，按以下由近及远的次序逐级排除：
+\begin{enumerate}
+  \item \textbf{极小批次过拟合冒烟测试}：仅抽取 1 个固定微批次（如 16--32 条样本），关闭全部 Dropout、数据增强与权重衰减，训练至多百步。若网络连一个批次都无法逼近 100\% 拟合，说明前向形状、标签映射、损失接口或梯度流存在确定性代码 Bug；
+  \item \textbf{平凡先验平台对比（Trivial Baseline Check）}：核算“永远预测类别先验概率或昨日值”的基准损失下界（例如 2\% 正类样本的恒定交叉熵基线为 $0.0965$），诊断网络是否停滞在全零局部高原；
+  \item \textbf{数值异常检测与梯度直方图监控}：开启自动微分异常定位与前向/反向钩子监测张量极值，结合梯度范数裁剪排查爆炸、饱和或不当混合精度下溢；
+  \item \textbf{输入输出维度与数值校验}：对照理论期望手算第一层尺寸与核参数，使用 \texttt{gradcheck}（高精度 \texttt{float64} 有限差分验证自定义算子）或标签翻转测试验证反向通路无误；
+  \item \textbf{验证曲线诊断与残差取证}：检查训练与验证损失同步走势，并抽检典型误分样本的原始输入与标签元数据本身是否存在损坏（如 W5 色彩错标与 W9 周历格式化缺陷）。
+\end{enumerate}
+\end{methodbox}
+
+\textbf{负责任的 AI 伦理、隐私与工程合规（第 12 周课程专题延展）}：前沿模型规模扩张伴随惊人的高能耗与数据中心碳排放；训练语料中的社会历史偏见会经由大模型放大输出（公平性审查）；大规模模型对训练集中敏感个人记录存在隐式记忆重现风险，须与课程前序安全隐私课程的匿名化及差分隐私防线协同防护；同时在学术与工程实践中应当坦诚声明生成式 AI 辅助工具的使用边界，并坚持对每行核心模型设计与实验论断保有完整的第一性理解与代码解释力。

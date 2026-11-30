@@ -1,0 +1,141 @@
+\chapter{深度生成模型：AE、VAE、GAN 与扩散模型 / Deep Generative Modeling}
+\chaptermark{深度生成模型}
+\label{chap:generative}
+
+与只学条件边界 $P(Y \mid X)$ 的判别模型不同，生成模型旨在刻画或隐式逼近复杂高维数据的联合/边缘概率分布 $p_{\text{data}}(\mathbf{x})$，并据此合成逼真且具有多样性的全新样本。本章系统梳理自编码器（AE）、变分自编码器（VAE）\cite{kingma2014vae}、生成对抗网络（GAN / DCGAN）\cite{goodfellow2014gan,radford2016dcgan} 与扩散模型（DDPM）\cite{ho2020ddpm} 的理论推演、结构准则与潜空间几何性质（总体对比见表~\ref{tab:gen-compare} 与图~\ref{fig:gen-paradigms}）。
+
+\begin{longtblr}[
+  caption = {四大深度生成范式理论与工程特性对照 / Comparison of Deep Generative Paradigms},
+  label = {tab:gen-compare}
+]{
+  colspec = {Q[l,2.4cm] Q[l,3.6cm] Q[l,4.1cm] Q[l,4.6cm]},
+  hlines, vlines
+}
+模型家族 & 概率建模本质 & 核心目标与训练机理 & 优势、缺陷与典型痛点 \\
+自编码器（AE） & 确定性非线性流形压缩，无显式概率生成语义 & $\min \|x - d(e(x))\|^2$ 自监督重构 & 擅长降维、去噪与异常检测；潜空间碎片化存在盲区，无法随机采样生成 \\
+变分自编码器（VAE） \cite{kingma2014vae} & 显式近似概率图模型，优化对数似然变分下界（ELBO） & 重构项 + $D_{\mathrm{KL}}(q_\phi(z\mid x)\,\|\,\mathcal{N}(0,I))$（借重参数化回传梯度） & 潜空间平滑连续、支持顺滑插值，训练稳定；逐像素 $L_2$/BCE 假设易使生成图像偏模糊 \\
+生成对抗网络（GAN） \cite{goodfellow2014gan} & 隐式密度模型（不显式定义似然），双人零和极小极大博弈 & 判别器 $D$ 识别真伪、生成器 $G$ 欺骗 $D$（理论对应极小化 JS 散度） & 单步前向生成样本锐利逼真；博弈易震荡发散或发生模式坍缩（Mode Collapse），缺编码器 \\
+扩散模型（DDPM） \cite{ho2020ddpm} & 马尔可夫多步加噪与迭代逆向去噪概率过程 & UNet 预测时刻 $t$ 注入的高斯噪声 $\varepsilon_\theta(x_t, t)$（MSE 目标） & 训练极其稳定、同时兼得超高样本保真度与全模态覆盖；多步迭代采样速度相对较慢 \\
+\end{longtblr}
+
+\section{确定性自编码器（AE）与潜空间病态结构 / Deterministic Autoencoders}
+
+自编码器是一种以自身数据作为重构标签的自监督对称瓶颈网络：编码器 $\mathbf{z} = e(\mathbf{x})$ 将高维输入压入低维瓶颈向量 $\mathbf{z}$，解码器 $\hat{\mathbf{x}} = d(\mathbf{z})$ 据此尝试重构原始输入。工程上必须严格限制瓶颈维度或施加稀疏/降噪约束，否则宽瓶颈将诱导网络学成无意义的恒等拷贝。
+
+\begin{itemize}
+  \item \textbf{典型工程用途}：\textbf{去噪自编码器（Denoising AE）}训练时人为向输入注噪而强迫还原纯净信号；\textbf{工业异常检测（Anomaly Detection）}仅使用正常工况样本训练模型，上线监测时异常样本因脱离正常流形而产生陡增的重构误差 $\|\mathbf{x} - d(e(\mathbf{x}))\|^2$，从而无需预先穷举故障类别即可发出预警。
+  \item \textbf{周度实验 W7 关键揭示（二维瓶颈 MNIST 实验）}：在 $784 \to 100 \to 2 \to 100 \to 784$ 的纯确定性 AE 中，虽然测试集重构交叉熵可降至 $0.1455$ 且 10 类数字在二维平面明显分离，但散点投影证实编码器为了降低重构误差而肆意扩张潜空间范围（$\mathbf{z} \in [-25, +20]^2$），将不同类别推向互不连通的狭长孤岛，岛屿之间充斥着模型从未见过的\textbf{“空白死区（Holes）”}。一旦从 $\mathcal{N}(0, I)$ 随机采样传入解码器，输出极可能退化为原点附近的单一类别或毫无语义的拼贴噪点。
+\end{itemize}
+
+\section{变分自编码器（VAE）：ELBO、重参数化与平滑流形 / Variational Autoencoders}
+
+为彻底消除 AE 的潜空间死区并赋予网络严格的概率生成语义，Kingma 与 Welling\cite{kingma2014vae} 提出了变分自编码器，将确定性隐向量升级为对潜在先验 $\mathcal{N}(0, I)$ 施加约束的概率潜分布。
+
+\subsection{变分下界（ELBO）与高斯闭式 KL 推导 / ELBO \& Closed-Form KL}
+
+希望最大化观测数据边际对数似然 $\log p_\theta(\mathbf{x}) = \log \int p_\theta(\mathbf{x}\mid \mathbf{z})p(\mathbf{z})\,\mathrm{d}\mathbf{z}$，直接积分不可行。引入由编码器（推断网络）参数化的近似后验 $q_\phi(\mathbf{z} \mid \mathbf{x}) = \mathcal{N}(\boldsymbol{\mu}_x, \mathrm{diag}(\boldsymbol{\sigma}_x^2))$，借助 Jensen 不等式或恒等分解，可严谨推得\textbf{证据下界（Evidence Lower Bound, ELBO）}：
+\begin{equation}
+\log p_\theta(\mathbf{x}) = \mathcal{L}_{\text{ELBO}}(\theta, \phi; \mathbf{x}) + D_{\mathrm{KL}}\big(q_\phi(\mathbf{z}\mid \mathbf{x}) \,\|\, p_\theta(\mathbf{z}\mid \mathbf{x})\big) \ge \mathcal{L}_{\text{ELBO}}(\theta, \phi; \mathbf{x}),
+\end{equation}
+其中最小化负 ELBO 恰好分解为直观的“重构保真度 + 潜空间先验正则化”双重目标：
+\begin{equation}
+\mathcal{L}_{\text{VAE}}(\mathbf{x}) = \underbrace{-\mathbb{E}_{\mathbf{z} \sim q_\phi(\mathbf{z}\mid \mathbf{x})}\big[\log p_\theta(\mathbf{x} \mid \mathbf{z})\big]}_{\text{重构项（高斯假设对应 MSE，伯努利对应 BCE）}} + \underbrace{D_{\mathrm{KL}}\big(q_\phi(\mathbf{z}\mid \mathbf{x}) \,\|\, \mathcal{N}(\mathbf{0}, I)\big)}_{\text{KL 散度正则化项}}.
+\end{equation}
+得益于对角高斯假设，KL 项拥有精确解析闭式解（设潜空间维度为 $J$）：
+\begin{equation}
+D_{\mathrm{KL}}\big(\mathcal{N}(\boldsymbol{\mu}, \mathrm{diag}(\boldsymbol{\sigma}^2)) \,\|\, \mathcal{N}(\mathbf{0}, I)\big) = -\frac{1}{2}\sum_{j=1}^{J}\Big(1 + \log \sigma_j^2 - \mu_j^2 - \sigma_j^2\Big).
+\end{equation}
+
+\subsection{重参数化技巧与训练博弈动态 / Reparameterization Trick \& Latent Smoothness}
+
+从高斯分布 $\mathbf{z} \sim \mathcal{N}(\boldsymbol{\mu}_x, \boldsymbol{\sigma}_x^2)$ 执行随机采样本身不可微分，导致重构损失梯度无法逆向回传至编码器参数 $\phi$。\textbf{重参数化技巧（Reparameterization Trick）}将随机性与参数剥离：先从无参数标准正态噪声源采样 $\boldsymbol{\varepsilon} \sim \mathcal{N}(\mathbf{0}, I)$，再执行确定性仿射变换：
+\begin{equation}
+\mathbf{z} = \boldsymbol{\mu}_x + \boldsymbol{\sigma}_x \odot \boldsymbol{\varepsilon}.
+\end{equation}
+如此随机节点被移出反向主链路，梯度得以顺畅流经 $\boldsymbol{\mu}_x$ 与 $\boldsymbol{\sigma}_x$。\textbf{与 AE 相比（综合课程作业 2 问题 j 与 W7 实验）}，VAE 拥有两项决定性优势与一类经典工程平衡：（1）KL 项迫使全部编码分布围绕原点紧凑排布、方差接近 $1$，消除孤岛死区，使从 $\mathcal{N}(0, I)$ 任意采样的潜点均可解码为语义合理的全新样本，且邻近潜点过渡自然顺滑；（2）训练曲线上存在典型的\textbf{重构与 KL 拉锯战（Tug-of-War）}：初期 KL 迅速下降向原点靠拢，若 KL 权重过强可能导致解码器忽略隐变量 $\mathbf{z}$ 退化为平均图像（\textbf{后验坍缩 Posterior Collapse}），常借助 KL 热身退火（$\beta$-VAE 调度）缓解。
+
+\section{生成对抗网络（GAN）与 DCGAN 架构规范 / GANs \& DCGAN Guidelines}
+
+\subsection{极小极大博弈与 JS 散度等价性推导 / Minimax Game \& JS Divergence}
+
+Goodfellow 等人\cite{goodfellow2014gan} 摒弃显式概率密度函数，设计了生成器 $G$（将噪声 $\mathbf{z} \sim p_z$ 映射至伪造样本 $G(\mathbf{z})$）与判别器 $D$（二分类识别输入是否源自真实数据）之间的零和对抗博弈\cite{zhang2023d2l}（参见 D2L 第 20 章）：
+\begin{equation}
+\min_G \max_D \; V(D, G) = \mathbb{E}_{\mathbf{x} \sim p_{\text{data}}}[\log D(\mathbf{x})] + \mathbb{E}_{\mathbf{z} \sim p_z}[\log(1 - D(G(\mathbf{z})))].
+\end{equation}
+\begin{theorem}[固定 $G$ 时的最优判别器与 JS 散度极小化]
+对于任意固定的生成器（诱导生成分布 $p_g$），在逐点对 $D(\mathbf{x}) \in (0, 1)$ 最大化积分被积函数 $p_{\text{data}}(\mathbf{x})\log D(\mathbf{x}) + p_g(\mathbf{x})\log(1 - D(\mathbf{x}))$ 时，由求导置零立得理论最优判别器：
+\begin{equation}
+D^*(\mathbf{x}) = \frac{p_{\text{data}}(\mathbf{x})}{p_{\text{data}}(\mathbf{x}) + p_g(\mathbf{x})}.
+\end{equation}
+将其代回价值函数 $V(D^*, G)$ 并整理得：
+\begin{equation}
+V(D^*, G) = -\log 4 + 2\,\mathrm{JS}\big(p_{\text{data}} \,\|\, p_g\big),
+\end{equation}
+其中 $\mathrm{JS}(P \,\|\, Q) = \frac{1}{2}D_{\mathrm{KL}}(P \,\|\, M) + \frac{1}{2}D_{\mathrm{KL}}(Q \,\|\, M)$（$M = \frac{P+Q}{2}$）。当且仅当 $p_g = p_{\text{data}}$ 时 JS 散度为零，达成纳什均衡 $D^*(\mathbf{x}) \equiv \frac{1}{2}$、价值最小值 $-\log 4$。
+\end{theorem}
+
+\subsection{三大训练病理与实用稳定措施 / Training Pathologies \& Practical Fixes}
+
+\begin{enumerate}
+  \item \textbf{极小化 $\log(1 - D(G(\mathbf{z})))$ 的早期梯度消失}：训练初期 $G$ 生成质量极差，$D$ 能以极高置信度识别真假（$D(G(\mathbf{z})) \to 0$），此时 $\log(1 - D)$ 梯度几乎为零。实践一律改用\textbf{非饱和启发式目标} $\min_G -\log D(G(\mathbf{z}))$（即反过来要求 $D$ 把伪样本判成真类 $y=1$），并使用 \texttt{BCEWithLogitsLoss} 且更新 $D$ 时务必对 $G(\mathbf{z})$ 调用 \texttt{detach()} 截断误传给 $G$ 的梯度。
+  \item \textbf{模式坍缩（Mode Collapse）}：若真实分布多模态且生成器只要在单个回合骗过当前判别器即可得分，“局部战胜 $D$”并不等同于覆盖全分布，导致 $G$ 只反复输出极少数高分样本模板，丢失多样性。
+  \item \textbf{高维流形不交支撑与 WGAN 演进}：若 $p_{\text{data}}$ 与 $p_g$ 分布支撑集在高维空间几乎不相交，二者 JS 散度恒为常数 $\log 2$、梯度彻底清零。Wasserstein GAN（WGAN / WGAN-GP）改用推土机距离并约束判别器满足 $1$-Lipschitz 连续性，同时结合谱归一化（Spectral Norm）与两时间尺度更新（TTUR）稳固训练；评估不再看似然，而是采用 Inception Score（IS）与 Fr\'echet Inception Distance（FID）。
+\end{enumerate}
+
+\subsection{DCGAN 架构规范与高维潜空间几何 / DCGAN Guidelines \& Spherical Latent Geometry}
+
+Radford 等人\cite{radford2016dcgan} 为稳定训练全卷积生成对抗网络奠定了五项经典结构准则：（1）判别器用步长卷积（Strided Conv）下采样、生成器用分数步长/转置卷积上采样，彻底弃用汇聚层；（2）在 $G$ 与 $D$ 广泛部署 BatchNorm（但生成器输出层与判别器首层输入除外，且正反样本宜分批输入以防 BN 统计污染）；（3）移除深层全连接隐层；（4）$G$ 内部统一使用 ReLU（输出用 $\tanh$ 匹配 $[-1,1]$ 像素区间），而 $D$ 全程使用\textbf{LeakyReLU（斜率 $0.2$）}以防 ReLU 死神经元切断回传给生成器的有效梯度；（5）优化器采用较小一阶动量 $\beta_1 = 0.5$ 缓解对抗震荡。
+
+\begin{insightbox}[周度实验 W7 深度几何发现：CelebA 人脸潜空间的线性 vs.\ 球面插值（LERP vs.\ SLERP）]
+在基于 202,599 张 CelebA 人脸的 DCGAN 实验中（通过将全量裁剪张量预缓存至 GPU 显存消除海量小文件磁盘 I/O 瓶颈），若直接在百维高斯噪声 $\mathbf{z}_0, \mathbf{z}_1 \sim \mathcal{N}(\mathbf{0}, I)$ 之间执行直线线性插值（LERP），中点 $\frac{1}{2}(\mathbf{z}_0+\mathbf{z}_1)$ 的范数会缩小为原长的 $\mathbf{1/\sqrt{2} \approx 0.707}$。由高维空间测度集中效应可知，标准正态分布绝大部分概率质量集中在半径约为 $\sqrt{d}$ 的薄球壳上，而非原点附近！直接穿过内部低概率“空心区”会导致中点生成画面模糊或伪影；改用沿典型超球面大圆弧行进的\textbf{球面线性插值（SLERP）}则能全程贴合高密度流形，生成顺滑细腻的属性渐变，同时还支持如 $\mathbf{z}_{\text{戴眼镜男}} - \mathbf{z}_{\text{普通男}} + \mathbf{z}_{\text{女性}}$ 般的语义矢量代数。
+\end{insightbox}
+
+此外，GAN 衍生出配对条件图像翻译（Pix2Pix）、图像超分辨率（SRGAN）与文本生图分阶段精细化（StackGAN）等里程碑应用。
+
+\section{扩散概率模型（DDPM） / Denoising Diffusion Probabilistic Models}
+
+与 VAE、GAN 企图“一步直接跨越从纯噪声到高清自然图像”的高难度跨度不同，\textbf{扩散模型（DDPM）}\cite{ho2020ddpm} 将复杂映射拆解为上千个连续微小步长的渐进反演：
+\begin{itemize}
+  \item \textbf{前向扩散与反向去噪}：前向过程按固定方差表 $\beta_t$ 逐步向原图 $\mathbf{x}_0$ 注入微小高斯噪声直至退化为各向同性白噪声 $\mathbf{x}_T \sim \mathcal{N}(\mathbf{0}, I)$（利用高斯叠加封闭性可在一步内直达任意时刻 $\mathbf{x}_t = \sqrt{\bar{\alpha}_t}\mathbf{x}_0 + \sqrt{1 - \bar{\alpha}_t}\boldsymbol{\varepsilon}$）；反向过程则训练神经网络估计并逐步撤销每一步的噪声增量。
+  \item \textbf{网络骨干与时间步条件化}：因为输入 $\mathbf{x}_t$ 与输出噪声必须保持完全同维，去噪核心通常采用集成了 ResNet / ConvNeXt 残差块、GroupNorm 与 GELU 的 \textbf{UNet} 架构（靠跳跃连接保留各尺度纹理），并通过类似 Transformer 的正弦/余弦\textbf{时间步位置编码（Time Embedding）}将随机采样的当前步数 $t$ 注入每一层残差块。
+  \item \textbf{工程预测目标与现代生态}：实践表明网络直接预测累计注入噪声 $\boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t)$ 比直接预测洁净原图更易于优化，目标简化为对随机步长的均方误差 $\mathbb{E}_{t, \mathbf{x}_0, \boldsymbol{\varepsilon}}[\|\boldsymbol{\varepsilon} - \boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t)\|^2]$。配合加速采样算法（DDIM）、无分类器引导（Classifier-Free Guidance, CFG）、潜空间压缩（Latent / Stable Diffusion）以及空间条件插件（ControlNet），扩散模型成为当前高质量视觉生成的行业基石。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.5cm and 0.65cm,
+    box/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=1.65cm, minimum height=0.65cm, align=center, font=\footnotesize},
+    adv/.style={draw=AccentColor, fill=AccentColor!8!white, rounded corners=2pt, minimum width=1.65cm, minimum height=0.65cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2mm]}, thick, PrimaryColor},
+    darr/.style={-{Stealth[length=2mm]}, thick, dashed, InsightColor}
+  ]
+    % Row 1: VAE
+    \node[font=\footnotesize\bfseries, color=PrimaryColor] (lvae) {VAE};
+    \node[box, right=0.45cm of lvae] (vx) {$\mathbf{x}$};
+    \node[box, right=of vx] (ve) {Enc $q_\phi$};
+    \node[adv, right=of ve] (vz) {$\mathbf{z}=\boldsymbol{\mu}+\boldsymbol{\sigma}\odot\boldsymbol{\varepsilon}$\\{\scriptsize ($D_{\mathrm{KL}}\to\mathcal{N}(0,I)$)}};
+    \node[box, right=of vz] (vd) {Dec $p_\theta$};
+    \node[box, right=of vd] (vh) {$\hat{\mathbf{x}}$（重构误差）};
+    \draw[arr] (vx) -- (ve); \draw[arr] (ve) -- (vz); \draw[arr] (vz) -- (vd); \draw[arr] (vd) -- (vh);
+
+    % Row 2: GAN
+    \node[font=\footnotesize\bfseries, color=PrimaryColor, below=0.9cm of lvae] (lgan) {GAN};
+    \node[box, right=0.45cm of lgan] (gz) {$\mathbf{z}\sim\mathcal{N}(0,I)$};
+    \node[box, right=of gz] (gg) {生成器 $G_\theta$};
+    \node[box, right=of gg] (gx) {真图 $\mathbf{x}$ / 假图 $G(\mathbf{z})$};
+    \node[adv, right=of gx] (gd) {判别器 $D_\psi$\\{\scriptsize ($\min_G\max_D V$)}};
+    \draw[arr] (gz) -- (gg); \draw[arr] (gg) -- (gx); \draw[arr] (gx) -- (gd);
+    \draw[darr] (gd.south) -- ++(0,-0.32) -| node[pos=0.25, below, font=\scriptsize]{博弈梯度（更新 $D$ 时用 \texttt{detach()} 阻断对 $G$ 的梯度）} (gg.south);
+
+    % Row 3: Diffusion
+    \node[font=\footnotesize\bfseries, color=PrimaryColor, below=1.65cm of lgan] (ldiff) {Diffusion};
+    \node[box, right=0.45cm of ldiff] (dx0) {$\mathbf{x}_0$};
+    \node[box, right=of dx0] (dxt) {前向加噪 $+\boldsymbol{\varepsilon}_t$\\$\longrightarrow \mathbf{x}_t$};
+    \node[adv, right=of dxt] (du) {UNet $\boldsymbol{\varepsilon}_\theta(\mathbf{x}_t, t)$\\{\scriptsize (Time Emb Condition)}};
+    \node[box, right=of du] (dxrev) {多步迭代去噪\\$\mathbf{x}_{t-1} \dots \to \hat{\mathbf{x}}_0$};
+    \draw[arr] (dx0) -- (dxt); \draw[arr] (dxt) -- (du); \draw[arr] (du) -- (dxrev);
+  \end{tikzpicture}
+  \caption{VAE（概率瓶颈）、GAN（对抗博弈）与 Diffusion（多步迭代去噪）机理对比 / Comparison of Generative Frameworks}
+  \label{fig:gen-paradigms}
+\end{figure}

@@ -4,7 +4,7 @@
 \input{\rootdir/common/preamble}
 
 \renewcommand{\notetitle}{Deep Learning}
-\renewcommand{\notesubtitle}{深度学习课程笔记与方法论总结}
+\renewcommand{\notesubtitle}{深度学习课程笔记、理论推导与工程方法论总结}
 \renewcommand{\noteshorttitle}{Deep Learning}
 \renewcommand{\notesemester}{Semester 1}
 \renewcommand{\noteauthor}{JaehaerysRL}
@@ -16,7 +16,15 @@
 \tableofcontents
 
 \mainmatter
-\input{sections/01-overview}
+\input{sections/01-foundations-autograd}
+\input{sections/02-optimization-regularization}
+\input{sections/03-cnn-vision}
+\input{sections/04-transfer-mtl-foundation}
+\input{sections/05-generative-models}
+\input{sections/06-sequence-transformers-nlp}
+\input{sections/07-reinforcement-learning}
+\input{sections/08-hpo-pytorch-engineering}
+\input{sections/09-assignments-methodology}
 
 \backmatter
 \printbibliography[heading=bibintoc, title={参考文献 / References}]
