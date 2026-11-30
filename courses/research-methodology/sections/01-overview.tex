@@ -1,37 +1,93 @@
-\chapter{课程导论与知识图谱 / Course Overview}
+\chapter{科学研究基础、范式分类与全流程控制 / Research Foundations}
+\chaptermark{科学研究基础与流程}
 
-\section{课程定位与核心问题}
+\section{什么是研究：知识边界的拓展与学术伦理（C1）}
 
-\textbf{Research Methodology} 训练计算机工程研究中从\textbf{问题界定（Problem Formulation）}、\textbf{实验设计（Experimental Design）}到\textbf{科学论证与学术写作（Scientific Writing）}的全流程严谨性。
+按照英国高等教育资助委员会（HEFCE）的经典界定，\textbf{研究（Research）}是“为获取知识与理解而开展的原创性调查研究”（\textit{Original investigation undertaken in order to gain knowledge and understanding}）。在电气与计算机工程领域，科研的本质是在人类现有\textbf{世界知识边界（Boundary of World Knowledge）}之上推进可验证、可复现的增量贡献，而不是简单重复他人已完成的工作。
 
-\begin{conceptbox}[有效度的四维检验：Threats to Validity]
-任何实证研究都需审视四类效度威胁：
-\begin{enumerate}
-  \item \textbf{Internal Validity}：观测到的效果是否确实由自变量而非混淆因子引起？
-  \item \textbf{External Validity}：结论能否推广到其他数据集、硬件或真实场景？
-  \item \textbf{Construct Validity}：选用的评估指标是否真正度量了想研究的概念？
-  \item \textbf{Conclusion Validity}：统计检验与样本量是否足以支撑显著性判断？
-\end{enumerate}
-\end{conceptbox}
+围绕这一目标，课程确立了三项核心能力培养主线：系统性文献检索与批判性评估（SLR）、严谨的科学问题构建与实证研究方法（案例研究、问卷调查与正式实验）以及规范的科研项目规划与学术写作；同时强调\textbf{科研伦理与学术道德（Research Ethics）}——严守原创性声明、杜绝抄袭与版权侵权，并客观审视技术成果的社会与伦理影响。
 
-\section{模块规划与笔记索引}
+\section{研究范式的三大分类维度}
+
+审视一篇论文或构思一项研究时，可从三个正交维度定位其属性：
+\begin{itemize}
+  \item \textbf{描述性研究 vs. 分析性研究（Descriptive vs. Analytical）}：前者客观刻画现状、分布与表面特征；后者进一步剖析因果机制、变量相关性与作用机理。
+  \item \textbf{基础研究 vs. 应用研究（Fundamental/Basic vs. Applied）}：基础研究旨在生成普遍性新理论与新知识；应用研究则面向具体的工业或社会实际问题开展原创性探索（工程学科绝大多数课题属于应用研究）。
+  \item \textbf{定量研究 vs. 定性研究（Quantitative vs. Qualitative）}：二者在数据类型、分析途径与结论性质上形成互补（见表~\ref{tbl:rm-quant-qual}），现代实证工程研究亦常采用混合方法（Mixed-Methods）。
+\end{itemize}
 
 \begin{longtblr}[
-  caption = {Research Methodology 模块规划 / Module Roadmap},
-  label = {tbl:rm-roadmap},
+  caption = {定量研究与定性研究范式对比 / Quantitative vs. Qualitative Research},
+  label = {tbl:rm-quant-qual},
 ]{
-  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+  colspec = {Q[l,wd=2.8cm] X[1.3,l] X[1.3,l]},
 }
 \toprule
-模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+对比维度 & 定量研究（Quantitative） & 定性研究（Qualitative） \\
 \midrule
-Literature Review & 检索策略、雪球法、综述综合（Synthesis） & 从“文献罗列”到“研究缺口定位” & Planned \\
-Research Design & 定性/定量/设计科学（Design Science） & 研究问题与方法论对齐 & Planned \\
-Empirical Evaluation & 消融实验、基线选择、非参数检验、可复现性 & 对照变量与统计严谨性 & Planned \\
-Ethics \& Writing & 学术伦理、审稿逻辑、Claims-Evidence 链条 & 论证结构与可证伪性表述 & Planned \\
+数据类型（Data Type） & 结构化数值数据（Structured data） & 非结构化文本、音视频与行为记录（Unstructured data） \\
+分析方法（Analysis） & 统计学推断、假设检验与回归建模 & 主题归纳、编码与叙述性综合（Thematic summarising） \\
+结论性质（Conclusion） & 追求可量化、独立于研究者的客观结论 & 结合语境的主观深层解释（Subjective interpretation） \\
+典型手段（Methods） & 问卷统计（Surveys）、正式受控实验（Experiments） & 深度访谈（Interviews）、焦点小组、现场观察（Observations） \\
 \bottomrule
 \end{longtblr}
 
-\begin{methodbox}[跨章学习方法论提示]
-本课程的产出应直接反哺全局 \texttt{methodology/} 书稿：将“文献对比矩阵”和“实验效度检查表（Checklist）”沉淀为所有工程课程与硕士论文的通用模板。
+\section{七阶段科研闭环与 F / FF 控制机制（C1, C5）}
+
+无论是系统文献综述还是实证实验，严谨的科研工作都遵循七个依次递进又相互反馈的阶段：I.~确定研究问题（Define Research Problem）$\rightarrow$ II.~文献综述（Review the Literature）$\rightarrow$ III.~提出研究假设（Formulate Hypotheses）$\rightarrow$ IV.~研究设计与抽样（Design Research）$\rightarrow$ V.~数据收集（Collect Data）$\rightarrow$ VI.~数据分析与假设检验（Analyse Data）$\rightarrow$ VII.~结果阐释与报告撰写（Interpret and Report）。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.4cm and 0.45cm,
+  st/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=1.65cm, minimum height=0.72cm, align=center, font=\tiny\bfseries},
+  arr/.style={-{Stealth[length=1.6mm]}, semithick}
+]
+  \node[st] (s1) at (0,0) {I. 定义问题\\Problem};
+  \node[st, right=0.35cm of s1] (s2) {II. 文献综述\\Literature};
+  \node[st, right=0.35cm of s2] (s3) {III. 建立假设\\Hypotheses};
+  \node[st, right=0.35cm of s3] (s4) {IV. 研究设计\\Design};
+  \node[st, right=0.35cm of s4] (s5) {V. 数据收集\\Collect};
+  \node[st, right=0.35cm of s5] (s6) {VI. 数据分析\\Analyse};
+  \node[st, right=0.35cm of s6] (s7) {VII. 阐释报告\\Report};
+
+  \draw[arr, draw=PrimaryColor] (s1) -- (s2);
+  \draw[arr, draw=PrimaryColor] (s2) -- (s3);
+  \draw[arr, draw=PrimaryColor] (s3) -- (s4);
+  \draw[arr, draw=PrimaryColor] (s4) -- (s5);
+  \draw[arr, draw=PrimaryColor] (s5) -- (s6);
+  \draw[arr, draw=PrimaryColor] (s6) -- (s7);
+
+  \draw[arr, dashed, draw=MethodColor] (s6.north) to[out=135, in=45] node[above, font=\tiny, color=MethodColor] {F: 反馈调控（Feedback）} (s4.north);
+  \draw[arr, dashed, draw=InsightColor] (s2.south) to[out=-45, in=-135] node[below, font=\tiny, color=InsightColor] {FF: 前馈提供评判标准（Feed-forward）} (s6.south);
+\end{tikzpicture}
+\captionof{figure}{科研七阶段主线与 Feedback (F) / Feed-forward (FF) 控制回路}
+\label{fig:rm-process}
+\end{center}
+
+图~\ref{fig:rm-process} 中的两条控制回路决定了科研的自纠偏能力：\textbf{反馈（Feedback, F）}将后续阶段的发现传回上游子系统（例如数据分析或预实验发现混杂因素时，回退修正研究设计或补采样本）；\textbf{前馈（Feed-forward, FF）}则由上游文献综述与研究问题向下游提供明确的评判基准（例如第 II 阶段提炼的构念与基线指标，直接作为第 VI 阶段评估结果好坏的客观标尺）。
+
+\section{本书稿结构与课程模块映射}
+
+本书稿整合课程 5 讲主课（C1–C5）、三类实证方法精讲、数据可视化专题，以及官方 \textbf{PRISMA 2020} 声明与软件工程二次研究报告规范 \textbf{SEGRESS}，重组为 6 个逻辑章节：
+
+\begin{longtblr}[
+  caption = {Research Methodology 课程模块与本书稿章节映射 / Book Roadmap},
+  label = {tbl:rm-roadmap},
+]{
+  colspec = {Q[l,wd=2.1cm] X[1.3,l] Q[l,wd=2.4cm] X[1.2,l]},
+}
+\toprule
+本书章节 & 核心主题 & 对应课程资料 & 核心参考文献 \\
+\midrule
+第 1 章 & 科研本质、研究分类、七阶段流程与 F/FF 控制 & C1, C5 & \cite{wohlin2024experimentation,robson2016realworld} \\
+第 2 章 & 系统性文献综述（SLR）、PRISMA 2020 与 SEGRESS & C1, C3, 额外参考 & \cite{kitchenham2007slr,page2021prisma,kitchenham2023segress} \\
+第 3 章 & 案例研究、问卷调查、正式实验与 Cook \& Campbell 四类效度威胁 & C2, C3, 三方法专题 & \cite{wohlin2024experimentation,robson2016realworld} \\
+第 4 章 & 测量尺度（定类至绝对尺度）、描述统计、箱线图与参数/非参数检验选型 & C4 & \cite{wohlin2024experimentation} Ch. 3, 11 \\
+第 5 章 & 数据可视化五大类别与 17 种图表/矩阵选型规范 & Visualisations 讲义 & \cite{kirk2019dataviz} \\
+第 6 章 & 硕士论文六章体例、开题提案四要素、WBS 风险管理与全课元方法论 & C5 + 全课总结 & 课程讲义与规范综合 \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[本章方法论提炼：科研是一套“前馈定标、反馈纠偏”的控制系统]
+不要把科研流程理解成“写完第 1 节就再也不回头”的单行道：文献综述与研究问题必须通过\textbf{前馈（FF）}提前锁定下游实验或综述的评判标准，而预实验与分析阶段暴露的异常则须通过\textbf{反馈（F）}果断回溯调整设计，以此将主观偏差与无效返工锁死在早期。
 \end{methodbox}

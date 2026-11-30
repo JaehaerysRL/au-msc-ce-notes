@@ -1,0 +1,67 @@
+\chapter{定量测量尺度、描述统计与假设检验选型 / Quantitative Analysis}
+\chaptermark{定量测量与假设检验}
+
+定量研究的说服力建立在“\textbf{测量尺度（Measurement Scales）决定可用统计工具}”这一数理基础之上~\cite{wohlin2024experimentation}。若把仅表示类别的编号或仅表示排序的 Likert 量表当作等距连续数值来求均值和做参数检验，往往会直接破坏结论效度（Conclusion Validity）。
+
+\section{五种测量尺度与合法运算边界（C4）}
+
+依据测量理论，定量数据按信息丰富程度划分为五个递增层级（含课程在正式实验示例中补充的绝对尺度 Absolute Scale）：
+
+\begin{longtblr}[
+  caption = {五级测量尺度、合法算术运算与适用统计指标 / Scales of Measurement},
+  label = {tbl:measurement-scales},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+测量尺度 & 核心性质与允许运算 & 适用统计指标与工程示例 \\
+\midrule
+定类尺度（Nominal） & 仅做类别标识，\textbf{无次序、无距离}；仅允许比较相等（$=$ / $\neq$） & 众数（Mode）、频数/百分比、交叉制表；如所在城市、受访者岗位、问卷“Yes/No”选项。 \\
+定序尺度（Ordinal） & 具备顺序高低（$<$ / $>$），但刻度间距未量化；不可做加减乘除 & 中位数（Median）、百分位数、非参数秩检验、Spearman 秩相关；如 Likert 五点量表、年龄段区间、严重度等级。 \\
+定距尺度（Interval） & 具备相等刻度间距，可做加减运算，但\textbf{无真实绝对零点} & 均值（Mean）、标准差、Pearson 相关；如摄氏度温度、项目日历起始日期。 \\
+定比尺度（Ratio） & 既有等距又具备\textbf{真实绝对零点}，支持加减乘除与倍数比较 & 全部参数统计指标；如代码行数、项目工时、响应延迟（ms）、年龄。 \\
+绝对尺度（Absolute） & 测量单位唯一确定（本质为物理/离散计数），不存在尺度单位转换 & 计数类精确度量；如网页数量、交付功能点数、直接计数的人时数。 \\
+\bottomrule
+\end{longtblr}
+
+\section{描述性统计、正态分布与箱线图离群检测}
+
+在进行任何复杂推断之前，必须先用描述性统计刻画数据的\textbf{集中趋势（Central Tendency）}与\textbf{离散程度（Dispersion）}：
+\begin{itemize}
+  \item \textbf{集中趋势}：\textbf{均值（Mean）}仅对定距/定比/绝对尺度有意义，且极易被极端离群值拉偏；\textbf{中位数（Median）}对应 $50\%$ 分位数，对偏态分布和定序尺度稳健；\textbf{众数（Mode）}适用于包括定类在内的全部尺度。
+  \item \textbf{离散程度}：\textbf{极差（Range $= x_{\max} - x_{\min}$）}、\textbf{方差（Variance）}与\textbf{标准差（Standard Deviation, $\sigma$）}刻画数据围绕均值的波动幅度。
+\end{itemize}
+
+当样本近似服从对称的\textbf{正态分布（Normal Distribution）}时，均值与中位数重合，且满足经验法则：约 $68.2\%$ 的数据落在 $\mu \pm 1\sigma$ 区间内，$95.4\%$ 落在 $\mu \pm 2\sigma$ 内，$99.6\%$ 落在 $\mu \pm 3\sigma$ 内。正态性与等方差性是许多参数假设检验的前提假设。
+
+在工程实证中，\textbf{箱线图（Boxplots）}是检查分布偏态与异常值最直观的工具：箱体由下四分位数（$lq$，$25\%$ 分位）、中位数（$50\%$ 分位）与上四分位数（$uq$，$75\%$ 分位）构成，箱高即为四分位距 $\text{IQR} = uq - lq$。上下须端截断线通常设为 $uq + 1.5 \times \text{IQR}$ 与 $lq - 1.5 \times \text{IQR}$；落在截断线之外的数据点被标记为\textbf{异常值（Outliers）}，须结合实验记录判断究竟是数据录入错误还是值得单独建模的特殊现象，切忌不加说明地直接删除。
+
+\section{实验分析的两大目的与统计检验选型矩阵}
+
+课程明确区分了开展定量分析的两大研究目的：\textbf{支持理论（To support a theory）}——通过方差分析检验不同处理组是否来自同一总体，从而决定是否拒绝零假设 $H_0$；以及\textbf{探索关系（To explore a relationship）}——利用箱线图、散点图（识别正相关、负相关或无显著关系）与相关性/回归分析建立基线和依赖公式。
+
+面对具体实验设计与数据分布，参数检验（对比均值，依赖正态假设与定距及以上尺度）与非参数检验（基于秩次 Ranks，不依赖正态分布，适用于定序或严重偏态数据）的精准对应关系如下表所示：
+
+\begin{longtblr}[
+  caption = {实证设计、参数检验与非参数检验选型矩阵 / Statistical Test Selection},
+  label = {tbl:stat-tests},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.2,l] X[1.2,l]},
+}
+\toprule
+研究设计 / 分析任务 & 参数检验（Parametric：均值/线性） & 非参数检验（Non-parametric：秩次） \\
+\midrule
+两独立组对比（Between-Subjects, 2 水平） & 独立样本 $t$ 检验（Independent Samples $t$-test） & Mann-Whitney $U$ 检验 \\
+同批受试者配对对比（Within-Subjects, 2 水平） & 配对样本 $t$ 检验（Paired Samples $t$-test） & Wilcoxon 符号秩检验（Wilcoxon Signed-Rank） \\
+三组及更多组对比（Between-Subjects, $>2$ 水平） & 单因素方差分析（One-way ANOVA） & Kruskal-Wallis $H$ 检验 \\
+两变量关联强度度量（Association） & Pearson 线性相关系数 $r \in [-1, 1]$ & Spearman 秩相关系数 $\rho$ \\
+变量间数学方程拟合（Relationship Modeling） & 线性回归 / 多元回归分析（Linear / Multivariate Regression） & 分位数或非参数平滑回归（按需选用） \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[本章方法论提炼：尺度决定检验，先看分布再跑显著性]
+\begin{enumerate}
+  \item \textbf{严禁“降维错用”与“越权运算”}：先确定每个变量的测量尺度（Nominal / Ordinal / Interval / Ratio / Absolute），再决定能否算均值和 Pearson $r$；对定序量表或存在明显离群值的小样本，优先使用中位数、IQR 与 Mann-Whitney $U$ / Wilcoxon / Kruskal-Wallis $H$ 等非参数检验以守住结论效度。
+  \item \textbf{先可视化探索，后做 $p$ 值检验}：拿到数据后先画直方图与箱线图检查偏态与 Outliers，画散点图确认是否存在非线性关系（非线性关系下 Pearson $r$ 可能接近 $0$ 从而造成误判），再执行正式假设检验。
+\end{enumerate}
+\end{methodbox}

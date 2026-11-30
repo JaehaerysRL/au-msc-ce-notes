@@ -1,0 +1,113 @@
+\chapter{系统性文献综述（SLR）、PRISMA 2020 与 SEGRESS / SLR and Reporting Guidelines}
+\chaptermark{SLR、PRISMA 2020 与 SEGRESS}
+
+普通的“相关工作（Related Work）”往往带有作者的主观挑选偏好；而\textbf{系统性文献综述（Systematic Literature Review, SLR）}的核心使命在于通过显式、可审查、可重复的方法学规程最大限度\textbf{减少人为偏差（Limit Bias）}，从而系统化地识别、评价并综合某一研究问题下的全部相关实证证据~\cite{kitchenham2007slr}。
+
+\section{SLR 三阶段框架：规划、实施与报告（C1, C3）}
+
+依据 Kitchenham 与 Charters（2007）~\cite{kitchenham2007slr} 的经典指南，一项严谨的 SLR 必须历经三大阶段：\textbf{规划综述（Plan the Review）$\rightarrow$ 实施综述（Conduct the Review）$\rightarrow$ 报告综述（Report the Review）}。
+
+\subsection{第一阶段：规划综述与 PICOC+ 研究问题定义}
+
+规划阶段包含三项核心任务。首先需\textbf{确认综述需求}——明确当前领域是否尚无高质量、最新的二次研究，并先评估已有综述的覆盖范围与方法学质量。其次需精确\textbf{界定研究问题（Research Questions, RQs）}，防止问题过宽导致文献规模失控（Unmanageable studies）；构建工程领域 RQ 时，应沿用并扩展经典的 \textbf{PICOC+} 框架逐项锚定边界：
+\begin{itemize}
+  \item \textbf{Population（研究对象）}：涉及的特定角色、软件类型、工程领域或企业规模。
+  \item \textbf{Intervention（干预措施）}：待评估的技术、工具、算法或工程实践。
+  \item \textbf{Comparison（对照基准）}：用于对比的基线方案或传统方法（如适用）。
+  \item \textbf{Outcomes（研究结果）}：具备统计学与实践意义的结果指标（必须同等纳入负面或无显著差异的结果）。
+  \item \textbf{Context（实施情境）}：学术界还是工业界、特定行业背景或研究动因。
+  \item \textbf{Research Designs（研究设计类型）}：限定纳入哪些类型的实证研究。
+\end{itemize}
+
+最后，必须编制一份作为“活文档（Living Document）”的\textbf{综述方案（Review Protocol）}，在正式大检索之前接受同行评审或预研究验证。方案须写明研究背景、检索策略、纳入/排除标准（I/E Criteria）、研究质量评估清单、数据抽取与综合策略、成果传播计划及时间表。
+
+\subsection{第二与第三阶段：五步实施、减偏协同与受众分层报告}
+
+实施阶段按五步推进：（1）\textbf{确定相关研究}（选定数据库，利用布尔逻辑 \texttt{AND}/\texttt{OR} 构造检索式，并辅以滚雪球检索）；（2）\textbf{筛选初级研究}（依据预设 I/E 标准过滤标题、摘要与全文）；（3）\textbf{评估研究质量}（核查原始文献的效度与方法严谨性）；（4）\textbf{提取所需数据}；（5）\textbf{综合与合成数据（Data Synthesis）}——围绕各 RQ 构建结构化汇总表（Summary Tables），突出已有研究的异同点，并明确剖析造成结论差异的潜在原因（如数据集、样本量或评估尺度不同）。
+
+为在团队协作中系统性降低挑选偏差（Selection Bias），课程强调必须显式设计\textbf{任务拆分与交叉核验机制}：例如，至少由 2 名研究者独立审阅一定比例（乃至全部）文献的标题与摘要并处理分歧；核查数据库检索是由单人还是多人交叉执行；并评估全体成员的领域知识完备度，若存在短板则通过前置培训或专家校准予以缓解。
+
+在报告阶段（最终须经报告验证/评审），须依据目标受众分化呈现方式：面向\textbf{工业界从业者}重实用与多媒介传播（行业期刊、简报、海报、网页）；面向\textbf{学术界受众}则重\textbf{全过程透明度}——必须公开方案变更记录、完整的纳入与排除原始研究清单、分类汇总表及原始抽取数据（若期刊篇幅受限，应作为在线技术报告或补充材料发布）。
+
+\section{PRISMA 2020 声明与官方扩展家族（\texttt{prisma-statement.org}）}
+
+作为系统综述报告领域的国际黄金标准，\textbf{PRISMA（Preferred Reporting Items for Systematic reviews and Meta-Analyses）2020 声明}~\cite{page2021prisma} 由 Matthew J. Page 等方法学家于 2021 年发布，全面取代了 2009 年旧版，以反映文献检索自动化、多源检索与可复现数据共享的最新实践（配套提供详尽的《解释与阐述（E\&E）》文件、27 项清单模板、扩展清单与流程图生成器）。
+
+\subsection{PRISMA 2020 的 27 项核心报告清单}
+
+PRISMA 2020 将高质量综述必须交代的信息结构化为跨越手稿 \textbf{7 大板块的 27 个核心条目}（另配有独立的结构化摘要清单）：
+
+\begin{longtblr}[
+  caption = {PRISMA 2020 声明 27 项核心报告清单概览 / PRISMA 2020 27-Item Checklist},
+  label = {tbl:prisma-27},
+]{
+  colspec = {Q[l,wd=2.5cm] Q[c,wd=1.8cm] X[1.6,l]},
+}
+\toprule
+手稿板块 & 条目编号 & 核心报告要求 \\
+\midrule
+Title（标题） & Item 1 & 明确将研究标识为系统性综述（Systematic Review）。 \\
+Abstract（摘要） & Item 2 & 依据独立的 PRISMA 2020 摘要清单提供结构化摘要。 \\
+Introduction（引言） & Items 3--4 & 阐述研究动机与现有知识背景（Rationale），并以明确框架陈述综述目标或研究问题（Objectives / RQs）。 \\
+Methods（方法） & Items 5--15 & 完整披露：纳入/排除标准（5）、信息来源与检索日期（6）、完整数据库检索式（7）、筛选流程与人员分工（8）、数据提取流程（9）、数据条目定义（10）、偏倚风险评估工具（11）、效应量指标（12）、数据综合与异质性处理方法（13）、发表偏倚评估（14）与证据确定性评估（15）。 \\
+Results（结果） & Items 16--21 & 报告筛选数量与排除理由（16，附流程图）、纳入研究特征（17）、各研究偏倚风险（18）、单项研究结果（19）、数据综合结果与异质性来源（20）、发表偏倚检查（21）及证据确定性结论（22 归于 Results 或随体系并入）。 \\
+Discussion（讨论） & Items 22--24 & 客观阐释结果与已有证据的关联，坦诚讨论纳入证据局限、综述过程自身局限，以及对实践、政策与未来研究的启示（对应 23a--23d 与 24）。 \\
+Other Info（其他） & Items 25--27 & 声明方案注册编号或未注册原因与方案变更（24/25）、资助来源与资助方角色（25/26）、利益冲突，以及\textbf{提取数据、分析代码与补充材料的公开获取方式}（27）。 \\
+\bottomrule
+\end{longtblr}
+
+\subsection{PRISMA 2020 双轨流程图与官方扩展}
+
+相比 2009 版，\textbf{PRISMA 2020 流程图（Flow Diagram）}最重要的改进在于把“识别（Identification）”阶段明确拆分为\textbf{“数据库与注册库（Databases and Registers）”}和\textbf{“其他途径（Other Methods，如网站、机构报告、前/后向引文雪球追踪）”}两条并行轨道（见图~\ref{fig:prisma-flow}），确保每条记录的去重、筛选、全文评估与具体排除原因均实现可审计的数量闭环。
+
+\begin{center}
+\begin{tikzpicture}[
+  pbox/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, text width=4.3cm, inner sep=5pt, minimum height=0.82cm, align=center, font=\scriptsize},
+  ebox/.style={draw=InsightColor, fill=InsightColor!6!white, rounded corners=2pt, text width=3.1cm, inner sep=5pt, minimum height=0.72cm, align=center, font=\scriptsize},
+  arr/.style={-{Stealth[length=1.7mm]}, semithick, draw=PrimaryColor}
+]
+  % Track A (Left column)
+  \node[pbox, draw=AccentColor, fill=AccentColor!6!white] (id1) at (0,0) {\textbf{轨道 A：数据库与注册库}\\Databases \& Registers ($n=\dots$)};
+  \node[pbox, below=0.55cm of id1] (scr) {\textbf{去重与标题/摘要初筛}\\Records screened ($n=\dots$)};
+  \node[pbox, below=0.55cm of scr] (ft) {\textbf{全文资格评估（轨道 A）}\\Reports assessed ($n=\dots$)};
+
+  % Exclusions (Middle column)
+  \node[ebox, right=0.65cm of scr] (ex1) {初筛排除文献\\Excluded ($n=\dots$)};
+  \node[ebox, right=0.65cm of ft] (ex2) {全文排除及原因\\Excluded w/ reasons};
+
+  % Track B (Right column)
+  \path (ex1.east |- id1) ++(0.65cm, 0) node[pbox, draw=MethodColor, fill=MethodColor!6!white, text width=4.1cm, anchor=west] (id2) {\textbf{轨道 B：其他途径检索}\\Websites, Citation / Snowball};
+  \node[pbox, draw=MethodColor, fill=MethodColor!6!white, text width=4.1cm] (ft2) at (id2 |- ft) {\textbf{其他途径全文评估与排除}\\Assessed \& excluded ($n=\dots$)};
+
+  % Final Included (Bottom)
+  \node[pbox, draw=MethodColor, fill=MethodColor!10!white, text width=7.8cm, below=0.85cm of ex2] (inc) {\textbf{最终纳入综述的初级研究（Included）}\\Studies included in review ($n=\dots$) / Reports of included studies};
+
+  \draw[arr] (id1) -- (scr);
+  \draw[arr] (scr) -- (ft);
+  \draw[arr] (scr) -- (ex1);
+  \draw[arr] (ft) -- (ex2);
+  \draw[arr] (id2) -- (ft2);
+  \draw[arr] (ft.south) -- ++(0,-0.42cm) -| ([xshift=-1.6cm]inc.north);
+  \draw[arr] (ft2.south) -- ++(0,-0.42cm) -| ([xshift=1.6cm]inc.north);
+\end{tikzpicture}
+\captionof{figure}{PRISMA 2020 双轨文献筛选流程图（Databases/Registers 与 Other Methods 并行追踪）}
+\label{fig:prisma-flow}
+\end{center}
+
+针对不同研究阶段的差异化需求，PRISMA 官方提供了三大核心扩展规范：
+\begin{enumerate}
+  \item \textbf{PRISMA-P（Protocols）}：包含 17 项条目的\textbf{综述方案前置报告规范}，用于在正式筛选开始前公开锁死检索与分析规程，防止事后修改假设或选择性报告。
+  \item \textbf{PRISMA-ScR（Scoping Reviews）}：专为\textbf{范围综述（Scoping Reviews）}定制，适合先广泛测绘新兴交叉领域的概念边界、研究分布与空白，而非狭义检验单一干预措施的定量效应。
+  \item \textbf{PRISMA-S（Literature Searches）}：专门规范如何完整、可复现地报告电子数据库检索式、灰文献检索、日期截点与去重细节。
+\end{enumerate}
+
+\section{SEGRESS：PRISMA 2020 向软件与计算机工程的适配（\texttt{Res/}）}
+
+PRISMA 2020 最初面向医学领域的定量系统综述与 Meta 分析；而在软件与计算机工程领域，大量二次研究属于\textbf{系统映射研究（Mapping Studies）}、\textbf{定性综合（Qualitative Reviews）}或混合方法研究。为此，Kitchenham、Madeyski 与 Budgen 于 2023 年在 \textit{IEEE TSE} 提出了 \textbf{SEGRESS（Software Engineering Guidelines for REporting Secondary Studies）}~\cite{kitchenham2023segress}。SEGRESS 直接采纳 PRISMA 2020 的结构骨架以消除早期各领域规范重复堆砌的问题，同时将条目定义扩展适配至工程语境——例如用研究方法学严谨性评估取代狭义的医学随机对照试验（RCT）偏倚风险工具、显式支持映射研究中的主题分类法构建（Taxonomies）与多编码者一致性检验，并强化了检索脚本与抽取表格的可复现共享要求。
+
+\begin{methodbox}[本章方法论提炼：把综述做成“可被第三方复现的二次实证研究”]
+\begin{enumerate}
+  \item \textbf{先锁协议，再跑检索（PRISMA-P + Living Protocol）}：动用 PICOC+ 收敛研究问题后，把数据库、检索式、I/E 标准和质量打分表写入前置方案并做预演，再全量检索。
+  \item \textbf{用双轨计数与多人核验消除暗箱（PRISMA 2020 + SEGRESS）}：严格区分数据库检索与滚雪球来源，记录每一步排除人数与具体理由；标题/摘要筛选与数据抽取引入至少两人交叉核对，数据综合时用矩阵表直面异同与冲突原因。
+\end{enumerate}
+\end{methodbox}

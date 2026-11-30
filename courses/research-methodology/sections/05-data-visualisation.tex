@@ -1,0 +1,48 @@
+\chapter{科研数据可视化分类与图表选型 / Data Visualisation}
+\chaptermark{科研数据可视化选型}
+
+在实证论文与研究报告的 Results 章节中，图表绝不是“为了版面好看的装饰”，而是将高维、枯燥的定量或汇总证据精确传递给读者的核心通道。课程参考 Andy Kirk 的著作《Data Visualisation: A Handbook for Data Driven Design》~\cite{kirk2019dataviz}，按\textbf{表现形式（Representation）与核心分析意图}系统梳理了五大类别共 17 种标准图表与矩阵表示法。
+
+\section{五大可视化家族与 17 种标准图表选型}
+
+\begin{longtblr}[
+  caption = {科研数据可视化五大类别与 17 种标准图表选型指南 / Visualisation Taxonomy},
+  label = {tbl:viz-taxonomy},
+]{
+  colspec = {Q[l,wd=2.3cm] Q[l,wd=3.1cm] X[1.4,l]},
+}
+\toprule
+类别 & 图表 / 表示法 & 核心用途、适用场景与关键注意事项 \\
+\midrule
+分类型（Categorical） & 1. 条形图（Bar Chart） & 对比离散名义类别（Nominal）之间的数值大小（如播放量排行）。 \\
+分类型（Categorical） & 2. 簇状条形图（Clustered Bar） & 并列对比主类别下多个子类别的定量数值（如不同组别下的男女得分）。 \\
+分类型（Categorical） & 3. 雷达/星形图（Radar / Star） & 径向多轴同时对比少量对象在多个定量维度上的综合轮廓。 \\
+分类型（Categorical） & 4. 连线点图（Connected Dot Plot） & 突出两个可比维度在同类别下的差值（Delta / 差距变化）。 \\
+分类型（Categorical） & 5. 直方图（Histogram） & 展示\textbf{连续定量变量}在分箱（Bins）上的频数分布；切记直方图不是条形图（条形图用于离散分类）。 \\
+分类型（Categorical） & 6. 箱线图（Box-and-Whisker） & 跨类别展示分布 5 统计量（下须、Q1、中位数 Q2、Q3、上须）与 Outliers。 \\
+层级型（Hierarchical） & 7. 饼图（Pie Chart） & 以扇区角度呈现各部分占整体的百分比（仅适合类别很少的构成比例）。 \\
+层级型（Hierarchical） & 8. 堆叠条形图（Stacked Bar） & 展示多组成成分如何共同构成分组总量，支持绝对堆叠与 $100\%$ 比例堆叠。 \\
+关系型（Relational） & 9. 散点图（Scatter Plot） & 揭示两连续变量的相关性（正/负/无相关），可用颜色色调编码第三分类变量。 \\
+关系型（Relational） & 10. 气泡图（Bubble Chart） & 在散点图基础上以标记面积编码第三个定量维度（如 GDP、寿命与人口）。 \\
+关系型（Relational） & 11. 平行坐标图（Parallel Coords） & 同时展示 $n > 3$ 个定量特征维度间的分布关联（每维一条平行轴）。 \\
+关系型（Relational） & 12. 桑基图（Sankey Diagram） & 以流线宽度直观呈现多阶段之间的流转数量与分流比例（非常适合综述统计汇总）。 \\
+关系型（Relational） & 13. 节点-链接图（Network） & 用节点和连线表达实体间的拓扑结构、引用或协作网络关系。 \\
+时间型（Temporal） & 14. 折线图（Line Chart） & 呈现连续时间轴上的趋势轨迹，凭斜率陡峭度识别剧烈变化。 \\
+时间型（Temporal） & 15. 甘特图（Gantt Chart） & 展示任务、里程碑与项目计划（如 SLR 或硕士论文进度）的起止区间与并行依赖。 \\
+矩阵型（Matrix） & 16. 热力图（Heat Map） & 用二维网格颜色深浅编码数值极值与交叉分布规律（如地区 $\times$ 行业差额）。 \\
+矩阵型（Matrix） & 17. 交叉制表（Cross Tabulation） & 按行列交叉精确呈现分类变量的频数、百分比或得分排名（如年龄 $\times$ 性别分布）。 \\
+\bottomrule
+\end{longtblr}
+
+\section{科研图表与文字解读的配合规范}
+
+选用图表时必须完成“\textbf{测量尺度 $\times$ 表达意图}”的双向匹配：例如比较离散类别总量用条形图而非折线图（折线隐含连续时间或有序插值语义）；呈现论文综述中从问题分类到研究方法再到验证产物的多层流转时，桑基图或交叉汇总表远胜过堆砌文字列表；而展现多维对比且维度超过 3 个时，平行坐标图比硬塞三维散点图更易读。
+
+同时，任何图表都不得“裸奔”在报告中：每幅图表下方或相邻正文必须配有简明、客观的文字解读，主动指出读者应当关注的分布规律、极值或异常点，绝不能把推导数据含义的认知负担甩给评审人或读者。
+
+\begin{methodbox}[本章方法论提炼：意图先于图形，解读紧随图表]
+\begin{enumerate}
+  \item \textbf{“一句话意图测试”选图法}：画图前先写出要传达的一句话核心洞察——比高低（Bar/Dot）、看分布（Histogram/Boxplot）、看构成（Stacked Bar）、看关联（Scatter/Parallel/Sankey）、看趋势（Line/Gantt）还是看二维交叉密度（Heatmap/Cross-tab），切忌盲目选炫酷图表。
+  \item \textbf{警惕连续与离散混淆}：直方图（连续分箱、柱间无隙）与条形图（离散分类、柱间留隙）、折线图（连续有序轴）与分组条形图（无序名义轴）各自对应不同的测量尺度，混用会暴露基本功瑕疵。
+\end{enumerate}
+\end{methodbox}

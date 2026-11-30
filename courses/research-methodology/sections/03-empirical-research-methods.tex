@@ -1,0 +1,106 @@
+\chapter{三大实证研究方法与效度威胁防护 / Empirical Research Methods}
+\chaptermark{三大实证研究方法与效度}
+
+在科研七阶段流程中，\textbf{研究设计（Research Design）}是从“文献综述与假设”走向“数据收集与检验”的概念蓝图（Blueprint）~\cite{wohlin2024experimentation,robson2016realworld}。在构思任何实证研究前，课程提出了一套通用的\textbf{十问设计自检框架}：（1）研究目标是什么？（2）研究问题 RQ 是什么？（3）若适用，零假设与备择假设是什么？（4）采用何种研究方法？（5）谁来参与（受试者/样本）？（6）测量什么变量/指标？（7）用何种工具与尺度测量？（8）数据收集的具体流程是什么？（9）计划如何分析数据？（10）存在哪些混淆因素，如何控制或缓解？
+
+围绕这十个问题，课程精讲了工程领域最核心的三类实证方法：\textbf{案例研究（Case Study）}、\textbf{问卷调查（Survey）}与\textbf{正式实验（Formal Experiment）}。
+
+\section{案例研究：真实语境下的多源三角验证（C2）}
+
+\textbf{案例研究（Case Study）}是对现实生活或真实工业场景中正在发生的活动开展的深入调查，旨在识别影响该活动结果的关键因素（输入、约束与资源）。案例研究不刻意剥离环境干扰，而是拥抱真实复杂性，常用于小样本、深度追踪的场景（例如：在一家公司的 7 人开发团队中，引入新编程语言 A 后连续观察每周沟通水平相对于公司历史基线的变化）。
+
+数据采集根据研究者与被试的介入深度分为三个来源等级：\textbf{一级来源（First degree）}直接与人交互（访谈、问卷）；\textbf{二级来源（Second degree）}间接观察（研究者现场旁观与记录笔记）；\textbf{三级来源（Third degree）}分析客观工作产物（项目数据库、版本库与工具日志、文档档案）。为弥补单一数据源的片面性，案例研究必须运用\textbf{四类三角验证（Triangulation）}交叉印证结论：
+\begin{enumerate}
+  \item \textbf{数据三角验证（Data Triangulation）}：从多个不同受试者或不同时间点采集同类证据。
+  \item \textbf{观察者三角验证（Observer Triangulation）}：由多名研究者分别观察记录并比对一致性。
+  \item \textbf{方法三角验证（Method Triangulation）}：将主观访谈/自填打卡与客观系统日志（如邮件/聊天/日历统计）结合互证。
+  \item \textbf{理论三角验证（Theory Triangulation）}：借助多种替代理论视角审视同一批现象。
+\end{enumerate}
+
+\section{问卷调查：无监督偏差、抽样策略与预测试（C2）}
+
+\textbf{问卷调查（Survey）}是一种面向过去或现状的回顾性研究（Retrospective study），旨在通过较广范围的样本记录变量之间的关联与结果（例如向全球 60 家公司 160 名项目经理调研敏捷开发者的核心能力素质）。相比案例研究，问卷常以探索和描述为主，未必需要设立正式的因果假设。
+
+课程特别警示了\textbf{无监督自填问卷（Unsupervised Questionnaires）}固有的四步信息失真链条：研究者必须精准表述问题 $\rightarrow$ 受访者必须按研究者本意理解问题 $\rightarrow$ 受访者必须准确组织包含目标信息的答案（封闭式或开放式）$\rightarrow$ 研究者必须按受访者本意解读答案。任意一环发生语义漂移都会摧毁构念有效性。
+
+为此，标准的六步问卷流程（定义目标 $\rightarrow$ 设计人群/抽样/题项 $\rightarrow$ 操作化 $\rightarrow$ 分发执行 $\rightarrow$ 统计分析 $\rightarrow$ 报告）必须在设计后执行严格\textbf{验证（Validation）}：对未完成或未响应者做随访（Follow-up）、找代表用户做\textbf{出声思考（Think Aloud）}以检查题干歧义、开展预调研（Pilot）并评审预调研结果。在\textbf{抽样策略（Sampling Strategy）}上需权衡统计外推力与获取可行性：
+
+\begin{longtblr}[
+  caption = {问卷调查总体抽样策略分类 / Population Sampling Strategies},
+  label = {tbl:sampling},
+]{
+  colspec = {Q[l,wd=2.9cm] Q[l,wd=3.2cm] X[1.4,l]},
+}
+\toprule
+大类 & 具体抽样方法 & 适用场景与偏差特征 \\
+\midrule
+概率抽样（Probabilistic） & 简单随机抽样（Simple Random） & 总体名录完整时等概率抽取，外推能力强，但工程实务中常难以获取全量名录。 \\
+概率抽样（Probabilistic） & 分层随机抽样（Stratified Random） & 先按关键特征（如公司规模、地域）分层，再在层内随机抽样，保证各子群代表性。 \\
+非概率抽样（Non-probabilistic） & 配额抽样（Quota Sampling） & 类似分层但层内非随机抽取，成本低但可能引入选取偏差。 \\
+非概率抽样（Non-probabilistic） & 方便 / 目的 / 雪球抽样（Convenience / Purposeful / Snowball） & 依赖可得样本、特定专业邮件列表（如精准过滤非敏捷受访者）或受访者转介绍，适合特定专业小众群体但外推须声明边界。 \\
+\bottomrule
+\end{longtblr}
+
+\section{正式实验：因果映射、三大原则与标准设计（C3）}
+
+\textbf{正式实验（Formal Experiment）}是对模拟或受控活动的调查：通过显式识别并主动操纵自变量（Independent Variable, IV / Treatment vs. Control），严格控制混杂因素，从而测量其对因变量（Dependent Variable, DV）的因果影响~\cite{wohlin2024experimentation}。正式实验有一条不可动摇的先决底线：\textbf{“如果实验无法被重复，你就不能做正式实验（If replication is not possible, you cannot do a formal experiment）。”}
+
+借鉴 Trochim 的双层映射框架，实验必须在\textbf{理论构念层（Cause Construct $\Rightarrow$ Effect Construct）}与\textbf{观测操作层（Treatment / IV $\Rightarrow$ Output / DV）}之间建立精确对应。以“比较新工具 React（Treatment）与现有工具 AngularJS（Control）对 Web 应用质量（DV）的影响”为例，必须区分\textbf{实验受试者（Experimental Subject，施加处理的开发者）}、\textbf{实验单元/对象（Experimental Object/Unit，被构建的网站）}，并把开发者的既有经验等外生干扰识别为\textbf{混杂因素（Confounding Factors）}；随后将研究问题转化为可证伪的零假设 $H_0$ 与备择假设 $H_1$。
+
+严谨的实验设计必须遵守三大基本原则：
+\begin{enumerate}
+  \item \textbf{可重复性（Replication）}：在相同条件与操作规范下实验可被独立复现，且每个处理组有足够重复试次以估计误差方差。
+  \item \textbf{随机化（Randomization）}：随机将受试者分配至不同处理组（或随机安排处理顺序），把未知不受控变量的系统性干扰降至最低。
+  \item \textbf{局部控制（Local Control）}：当已知某个特征（如性别或既往经验）必然影响结果时，通过区组化（Blocking）或配对将其效应从实验误差中剥离。
+\end{enumerate}
+
+在具体试验组织上，课程重点对比了三类标准设计：
+\begin{itemize}
+  \item \textbf{标准设计 1：两组简单随机被试间设计（Between-Subjects）}：将 $N$ 名受试者随机均分入 Treatment 与 Control 两组（每人仅体验一种处理，避免学习迁移干扰）；其重要变体是\textbf{随机区组设计（Randomised Block Design）}——先按已知干扰因素（如性别或熟练度）划分同质区组，再在各区组内平衡随机分配（Blocking and Balancing）。（注：当条件允许对全体受试者进行统一前置培训以消除经验差异时，统一培训往往优于事后对单一语言做区组）。
+  \item \textbf{标准设计 2：被试内配对交叉设计（Within-Subjects / Paired Design）}：全体受试者先随机分组体验一种处理，随后互换（Swap）体验另一种处理；统计检验力强且消除了个体能力差异，但需警惕学习效应（Learning Effect）与疲劳效应。
+  \item \textbf{标准设计 3：多处理组设计（$>2$ 个水平）}：一个 Control 对照多个 Treatment（例如同时比较 React、AngularJS 与 JSP），对应多组方差分析。
+\end{itemize}
+
+\section{Cook \& Campbell 四大效度威胁与三大方法横向对比}
+
+无论采用何种实证方法，在论文的 Discussion 或 Threats to Validity 章节中，都必须基于 Cook \& Campbell 体系直面四类有效性威胁：
+
+\begin{longtblr}[
+  caption = {Cook \& Campbell 四大有效性威胁及防护要点 / Four Threats to Validity},
+  label = {tbl:validity-threats},
+]{
+  colspec = {Q[l,wd=3.0cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+效度类型 & 核心定义 & 典型威胁与防护策略 \\
+\midrule
+内部效度（Internal Validity） & 观测到的因果关系是否确实由自变量引起，而非未知混杂因素导致 & 既往经验不均、历史事件、学习迁移或中途退出 $\rightarrow$ 统一前置培训、随机化、区组平衡与交叉顺序平衡。 \\
+外部效度（External Validity） & 研究结论能否跨出特定样本、物理环境与时间，泛化至真实工业界 & 使用学生代替资深工程师、玩具任务代替真实项目 $\rightarrow$ 明确声明泛化边界，在代表性环境验证。 \\
+结论效度（Conclusion Validity） & 从样本数据推断处理与结果之间统计关系的准确性 & 样本量过小导致检验力不足、违背正态假设却误用参数检验、度量不可靠 $\rightarrow$ 匹配尺度与参数/非参数检验。 \\
+构念效度（Construct Validity） & 操作层选用的自变量与测量指标是否准确反映了背后的理论构念 & 单一指标偏差（如只用代码行数衡量质量）、问卷题干歧义 $\rightarrow$ 多指标、三角验证与 Think Aloud 预测试。 \\
+\bottomrule
+\end{longtblr}
+
+\begin{longtblr}[
+  caption = {三大实证研究方法横向对比总结 / Cross-Method Comparison},
+  label = {tbl:three-methods-cmp},
+]{
+  colspec = {Q[l,wd=2.5cm] X[1.1,l] X[1.1,l] X[1.1,l]},
+}
+\toprule
+对比维度 & 正式实验（Formal Experiment） & 案例研究（Case Study） & 问卷调查（Survey） \\
+\midrule
+研究环境 & 人工模拟或高度受控场景 & 真实工业/组织现场（In situ） & 广泛回顾性或横断面调研 \\
+典型样本规模 & 中/大样本（如 60 人，重检验力） & 小样本深度追踪（如 7 人团队） & 大规模样本（如 160 名 PM） \\
+假设设定 & 必须设立可检验的 $H_0$ 与 $H_1$ & 常设立 $H_0/H_1$ 对比公司基线 & 描述探索为主，常不设严格假设 \\
+主流分析手段 & 方差分析与假设检验（T 检验、ANOVA） & 趋势/箱线图分布、质性日志与观察交叉验证 & 频数分布（Yes/No 占比）、按地区/群组分层汇总 \\
+混杂因素缓解 & 统一培训、随机分配、控制任务一致 & 统一语言培训 + 研究者旁观校验 & 精准限定专业邮件列表，从源头过滤非目标人群 \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[本章方法论提炼：十问锁定设计，三角与随机护航效度]
+\begin{enumerate}
+  \item \textbf{按控制权与真实度选方法}：需要严格分离因果关系且可重复时选\textbf{正式实验}；无法剥离真实组织上下文时选\textbf{案例研究}（用数据/观察者/方法/理论三角验证补足控制力）；需要广度特征分布时选\textbf{问卷调查}（用 Think Aloud + Pilot 防构念偏差）。
+  \item \textbf{把“十问框架”当成开题与审稿检查表}：在动手收数据前把 Goal、RQ、$H_0/H_1$、Subject/Object、Scale、Analysis 与 Confounders 全部填实，任何一格留白都会在后续转化为无法挽回的效度硬伤。
+\end{enumerate}
+\end{methodbox}
