@@ -1,31 +1,121 @@
-\chapter{课程导论与知识图谱 / Course Overview}
+\chapter{软件工程导论、开发过程与敏捷方法 / Processes and Agile Development}
 
-\section{课程定位与核心问题}
+\section{软件工程本质、核心活动与工程伦理（C1）}
 
-\textbf{Software Engineering} 研究如何在需求演化、团队协作与质量约束下，以可控成本设计、构建、验证与演进复杂软件系统~\cite{sommerville2016software}。核心主题在于\textbf{复杂度管理（Managing Complexity）}与\textbf{非功能性质量属性（Quality Attributes）的架构权衡}。
+按照 Ian Sommerville 的经典定义，\textbf{软件工程（Software Engineering）}是一门关注软件生产全过程的工程学科，覆盖从早期系统规格说明到系统交付后的长期维护与演化~\cite{sommerville2016software}。它并非单纯的编程技巧，而是工程科学、计算机科学与管理科学的交叉融合：在工期、预算、人力与质量约束下，用系统化的方法与流程持续交付可靠软件~\cite{sethi2023software}。
 
-\begin{conceptbox}[架构权衡分析：Quality Attributes Trade-off]
-软件架构不是追求单一指标最优，而是在相互冲突的质量属性之间做出显式权衡：例如 \textbf{Modifiability vs. Performance}、\textbf{Consistency vs. Availability}、以及\textbf{开发速度 vs. 可测试性（Testability）}。
-\end{conceptbox}
+无论采用何种开发流派，任何软件工程过程都包含四项通用核心活动：
+\begin{enumerate}
+  \item \textbf{软件规格说明（Specification）}：界定系统应提供的功能及其运行与开发约束。
+  \item \textbf{设计与实现（Design \& Implementation / Development）}：设计系统架构与模块接口，并完成编码构建。
+  \item \textbf{软件验证（Validation）}：检验软件是否真正满足客户及终端用户的需求。
+  \item \textbf{软件演化（Evolution）}：随着业务、法规与技术环境变更持续修改并维护系统。
+\end{enumerate}
 
-\section{模块规划与笔记索引}
+评价一套“好软件”需要平衡四项基本质量属性：\textbf{可维护性（Maintainability）}（易于随需求变化演进）、\textbf{可靠性与安全性（Dependability \& Security）}（可靠、安全且能抵御恶意攻击）、\textbf{高效性（Efficiency）}（合理利用内存与处理器资源，响应迅速）以及\textbf{可接受性（Acceptability）}（对目标用户直观易用且兼容工作流）。在工程技术之外，软件工程师还需恪守 ACM/IEEE 职业伦理准则，对公共安全、知识产权与反计算机滥用承担社会责任。
+
+\section{软件开发过程模型与 V 模型（C2）}
+
+围绕需求稳定性与风险控制方式的不同，软件过程在宏观上分为\textbf{计划驱动（Plan-driven）}与\textbf{敏捷（Agile）}两大范式：前者预先规划全部过程活动并依计划度量进度；后者采用增量式规划以低成本响应变更。现实中的成熟工程往往混合二者，并不存在放之四海而皆准的“唯一正确流程”。
 
 \begin{longtblr}[
-  caption = {Software Engineering 模块规划 / Module Roadmap},
-  label = {tbl:se-roadmap},
+  caption = {三大通用软件过程模型对比 / Software Process Models Comparison},
+  label = {tbl:se-process-models},
 ]{
-  colspec = {Q[l,wd=3.2cm] X[1.4,l] X[1.2,l] Q[c,wd=1.8cm]},
+  colspec = {Q[l,wd=3.1cm] X[1.3,l] X[1.3,l]},
 }
 \toprule
-模块 / Module & 核心概念 / Key Concepts & 方法论视角 / Methodology & 状态 \\
+过程模型 & 核心机制与流程 & 优势与工程挑战 \\
 \midrule
-Requirements \& Domain & 用例、领域建模（DDD）、非功能需求定量化 & 歧义消除与边界定义 & Planned \\
-Architecture \& Patterns & 分层、事件驱动、微服务、SOLID、耦合/内聚 & 变更隔离与演进成本控制 & Planned \\
-Verification \& Testing & 单元/集成/契约测试、覆盖率、静态分析、CI/CD & 缺陷左移（Shift-Left）与回归防护 & Planned \\
-Process \& Maintenance & Agile、技术债管理、重构策略、可观测性 & 反馈闭环与系统可持续性 & Planned \\
+瀑布模型（Waterfall） & 计划驱动，需求 $\rightarrow$ 设计 $\rightarrow$ 实现与单元测试 $\rightarrow$ 集成与系统测试 $\rightarrow$ 运维，阶段严格顺序推进 & 文档完备、里程碑清晰，适合需求稳定且高安全合规的大型系统；但响应后期需求变更代价极高。 \\
+增量式开发（Incremental） & 将规格说明、开发与验证交错（Interleaved）进行，分批交付可用增量 & 降低变更返工成本、尽早获得客户反馈与价值；但高频迭代下文档易滞后，若不持续重构易导致架构腐化（Architecture Degradation）。 \\
+面向复用的集成配置（Reuse-Oriented） & 需求 $\rightarrow$ 软件发现与评估 $\rightarrow$ 需求微调 $\rightarrow$ 配置/适配/开发 $\rightarrow$ 系统集成；复用独立应用、组件包或 Web 服务 & 显著缩短交付周期并降低研发成本；但对已有组件存在妥协，需求往往需向可复用资产妥协，且受制于上游演化。 \\
 \bottomrule
 \end{longtblr}
 
-\begin{methodbox}[跨章学习方法论提示]
-记录设计模式或架构风格时，切忌只背类图，必须写清它的\textbf{适用前提（Forces）}、\textbf{引入的额外复杂度（Consequences）}，以及在什么规模下属于过度设计（Over-engineering）。
+在软件验证（Validation \& Verification）与开发活动的对应关系上，经典的\textbf{V 模型（V-Model）}揭示了“测试设计必须左移”的工程纪律（见图~\ref{fig:v-model}）：左侧每一层设计产出的同时，就应同步确立右侧对应层级的测试验收标准，而不是等到编码完成后才仓促思考如何测试。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.9cm,
+  lbox/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum width=2.9cm, minimum height=0.56cm, align=center, font=\scriptsize\bfseries},
+  rbox/.style={draw=MethodColor, fill=MethodColor!6!white, rounded corners=2pt, minimum width=2.9cm, minimum height=0.56cm, align=center, font=\scriptsize\bfseries},
+  cbox/.style={draw=InsightColor, fill=InsightColor!10!white, rounded corners=2pt, minimum width=2.2cm, minimum height=0.56cm, align=center, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=1.7mm]}, semithick}
+]
+  \node[lbox] (req) at (-3.8, 2.1) {需求分析\\[-2pt]{\tiny Requirements}};
+  \node[lbox] (sys) at (-2.8, 1.4) {系统设计\\[-2pt]{\tiny System Design}};
+  \node[lbox] (arc) at (-1.8, 0.7) {架构设计\\[-2pt]{\tiny Architecture}};
+  \node[lbox] (mod) at (-0.8, 0.0) {模块设计\\[-2pt]{\tiny Module Design}};
+
+  \node[cbox] (code) at (1.5, -0.7) {编码实现 (Coding)};
+
+  \node[rbox] (ut) at (3.8, 0.0) {单元测试\\[-2pt]{\tiny Unit Testing}};
+  \node[rbox] (it) at (4.8, 0.7) {集成测试\\[-2pt]{\tiny Integration Testing}};
+  \node[rbox] (st) at (5.8, 1.4) {系统测试\\[-2pt]{\tiny System Testing}};
+  \node[rbox] (at) at (6.8, 2.1) {验收测试\\[-2pt]{\tiny Acceptance Testing}};
+
+  \draw[arr, draw=PrimaryColor] (req.south) -- (sys.north west);
+  \draw[arr, draw=PrimaryColor] (sys.south) -- (arc.north west);
+  \draw[arr, draw=PrimaryColor] (arc.south) -- (mod.north west);
+  \draw[arr, draw=PrimaryColor] (mod.south) -- (code.north west);
+  \draw[arr, draw=MethodColor] (code.north east) -- (ut.south);
+  \draw[arr, draw=MethodColor] (ut.north east) -- (it.south);
+  \draw[arr, draw=MethodColor] (it.north east) -- (st.south);
+  \draw[arr, draw=MethodColor] (st.north east) -- (at.south);
+
+  \draw[dashed, draw=AccentColor] (req.east) -- node[above, font=\tiny, color=AccentColor] {验收用例设计} (at.west);
+  \draw[dashed, draw=AccentColor] (sys.east) -- node[above, font=\tiny, color=AccentColor] {系统用例设计} (st.west);
+  \draw[dashed, draw=AccentColor] (arc.east) -- node[above, font=\tiny, color=AccentColor] {集成用例设计} (it.west);
+  \draw[dashed, draw=AccentColor] (mod.east) -- node[above, font=\tiny, color=AccentColor] {单元用例设计} (ut.west);
+\end{tikzpicture}
+\captionof{figure}{软件验证 V 模型：开发抽象层级与测试验证层级的左移映射}
+\label{fig:v-model}
+\end{center}
+
+面对不可避免的需求变更，工程上有两条互补防线：\textbf{变更预测（Change Anticipation）}通过快速搭建\textbf{系统原型（System Prototyping）}在全面返工前暴露真实需求（但废弃型原型往往结构脆弱且缺乏文档，切忌直接演变为生产底座）；\textbf{变更容忍（Change Tolerance）}则依靠\textbf{增量式交付（Incremental Delivery）}把变化吸纳进后续增量中。同时，过程自身也需通过“\textbf{度量（Measure）$\rightarrow$ 分析（Analyze）$\rightarrow$ 变更（Change）}”的循环持续演进，常见两条路线是精简管理开销的敏捷路线与规范化管理的 SEI CMM 五级成熟度模型（Initial $\rightarrow$ Repeatable $\rightarrow$ Defined $\rightarrow$ Managed $\rightarrow$ Optimising）。
+
+\section{敏捷软件开发、Scrum 与规模化挑战（C3）}
+
+现代商业环境变化极快，企图在开发前锁死一套完备稳定的需求往往不切实际。敏捷方法围绕五大核心原则构建：
+\begin{enumerate}
+  \item \textbf{客户参与（Customer Involvement）}：客户持续提供反馈、排定需求优先级并评审增量成果。
+  \item \textbf{增量交付（Incremental Delivery）}：按短周期切分交付，优先落地高价值核心功能。
+  \item \textbf{以人为本而非过程（People Not Process）}：信任并发挥团队专业技能，如极限编程（XP）采用结对编程、代码集体所有制与可持续工时。
+  \item \textbf{拥抱变化（Embrace Change）}：通过小步高频发布与持续重构（Refactoring）使设计保持对变更的友好性。
+  \item \textbf{保持简洁（Maintain Simplicity）}：在系统设计与过程管理中主动剔除不必要复杂度。
+\end{enumerate}
+
+在项目管理层，\textbf{Scrum} 将迭代开发组织为三阶段：\textbf{概要规划阶段（Outline Planning）}确立目标与高层架构；固定周期的 \textbf{Sprint 冲刺循环}连续交付可用增量；\textbf{项目收尾阶段（Project Closure）}补全用户手册与复盘经验。
+
+当敏捷走出小团队，面临\textbf{向上扩展（Scaling Up，用于超大型复杂系统）}与\textbf{向外推广（Scaling Out，在传统大型组织推行）}时，必须依托\textbf{多团队 Scrum 协同机制}：各子团队配备专属 PO 与 Scrum Master（Role Replication）、推选跨团队架构师共同演进整体架构（Product Architects）、对齐发布节奏（Release Alignment）以及每日举行跨团队代表同步会（Scrum of Scrums）。即便如此，敏捷仍存在三大现实局限：按工时而非固定规格签约带来的\textbf{合同法律风险}、因弱化文档导致原团队撤离后的\textbf{长期维护困境}，以及与官僚化大组织质量文化之间的摩擦。
+
+\section{本书稿结构与课程章节映射}
+
+本课程共 12 讲主课（C1–C12）、1 讲安全测试特邀讲座（EX）以及贯穿全学期的桌面邮件客户端大作业实战（C0）。本书稿将理论体系与工程实战复盘整合为 7 章：
+
+\begin{longtblr}[
+  caption = {Software Engineering 课程讲次、大作业与本书稿章节映射 / Book Roadmap},
+  label = {tbl:se-roadmap},
+]{
+  colspec = {Q[l,wd=2.1cm] X[1.3,l] Q[l,wd=2.4cm] X[1.2,l]},
+}
+\toprule
+本书章节 & 核心主题 & 对应课程模块 & 主要参考文献 \\
+\midrule
+第 1 章 & 软件工程导论、开发过程模型、V 模型、敏捷与规模化 & C1, C2, C3 & \cite{sommerville2016software,sethi2023software} \\
+第 2 章 & 需求工程（FR/NFR、RE 流程、变更管理）与系统建模（UML、C4、MDA） & C4, C5 & \cite{sommerville2016software,brown2018c4} \\
+第 3 章 & 软件演化、遗留系统组合评估、再工程、软件复用（IoC、SPL、COTS） & C6, C7 & \cite{sommerville2016software,reussner2019managed} \\
+第 4 章 & 敏捷测试象限、黑盒（BVA/ECP/判定表）、白盒覆盖、集成策略与 CI & C8, C9 & \cite{crispin2009agile,sethi2023software} \\
+第 5 章 & Q4 性能/负载/压力/可靠性测试、威胁建模与 5 步安全审查 & C10, EX & \cite{sommerville2016software,crispin2009agile} \\
+第 6 章 & 项目与风险管理、人员激励与团队组织、项目调度、定价与 COCOMO II & C11, C12 & \cite{sommerville2016software,brooks1975mythical,boehm2000cocomo} \\
+第 7 章 & 桌面邮件客户端大作业（ADR、四维偏差复盘）与现代 SE 元方法论 & C0 + 大作业 & 课程项目文档与复盘记录 \\
+\bottomrule
+\end{longtblr}
+
+\begin{methodbox}[本章方法论提炼：过程模型是风险控制工具，而非教条]
+\begin{enumerate}
+  \item \textbf{按变化率与合规度选型}：需求与接口未知度高时，用增量/敏捷降低返工；法规审计严格或硬件依赖重时，用计划驱动与 V 模型守住底线；常见成熟工程则是“外层计划里程碑 + 内层敏捷冲刺”的混合态。
+  \item \textbf{测试设计左移，架构重构保鲜}：无论是否敏捷，需求与架构产出时就应遵循 V 模型同步定义验收与集成边界；增量交付绝不等于“只堆功能不重构”，否则增量速度会迅速被架构腐化吞噬。
+\end{enumerate}
 \end{methodbox}

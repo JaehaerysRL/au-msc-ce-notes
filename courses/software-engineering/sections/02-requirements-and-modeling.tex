@@ -1,0 +1,103 @@
+\chapter{需求工程与系统建模 / Requirements Engineering and System Modeling}
+
+如果说开发过程决定了软件“按什么节奏演进”，那么\textbf{需求工程（Requirements Engineering, RE）}回答了“究竟要解决什么问题”，而\textbf{系统建模（System Modeling）}则把模糊的业务诉求翻译为可评审、可拆分、可验证的软件蓝图。
+
+\section{需求层次、分类与可验证性（C4）}
+
+需求工程致力于建立客户对系统期望服务及其开发运行约束的共识~\cite{sommerville2016software}。按照 Davis 的观点，需求在工程中承担着看似矛盾的双重角色：作为\textbf{合同招标基准（Bid for a contract）}时，需求必须保持高层抽象、避免绑定特定解法以利多方竞标；而作为\textbf{合同附件与验收依据（The contract itself）}时，又必须足够详尽无歧义，使开发与测试得以客观核验。因此实践中将需求分层为自然语言加图表表述的\textbf{用户需求（User Requirements）}与面向架构师、开发和测试人员的\textbf{系统需求（System Requirements）}。在敏捷团队中，需求常以\textbf{用户故事（User Stories）}形式增量演化，遵循 \textbf{INVEST}（Independent、Negotiable、Valuable、Estimable、Small、Testable）标准并拆分为 \textbf{SMART} 任务；但对于安全关键系统或多团队协同的大型工程，完全放弃系统级详细规格说明会埋下重大隐患。
+
+从属性上看，需求分为\textbf{功能需求（Functional Requirements）}（系统应提供什么服务、对输入作何响应以及\emph{不应}做什么——理想状态下应满足完备性与一致性，但复杂系统往往难以兼得）、\textbf{领域需求（Domain Requirements）}（来自业务领域本身的硬约束，如银行清算或医疗法规）以及极易被忽视却往往决定系统架构形态的\textbf{非功能需求（Non-Functional Requirements, NFRs）}：
+
+\begin{longtblr}[
+  caption = {非功能需求三层分类体系与可验证化转化 / Taxonomy of NFRs},
+  label = {tbl:nfr-taxonomy},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+NFR 大类 & 细分维度 & 工程影响与“目标 $\rightarrow$ 可验证指标”转化 \\
+\midrule
+产品需求（Product） & 可用性（Usability）、效率（性能/空间）、可靠性（Dependability）、安全性（Security） & 直接主导系统整体架构（例如低延迟往往迫使减少跨进程通信）；须将模糊目标（“系统易用”）转化为可测指标（“经 2 小时培训后，熟练用户月操作失误 $\le 4$ 次”）。 \\
+组织需求（Organizational） & 环境要求（Environmental）、运维要求（Operational）、开发要求（Development） & 约束目标 OS、运行时、开发语言、打包部署形态与既有运维工具链。 \\
+外部需求（External） & 法规要求（Regulatory）、合规立法（Legislative，如 GDPR/会计准则）、道德伦理（Ethical） & 构成不可妥协的红线（如数据脱敏、凭证加密存储与开源许可证合规）。 \\
+\bottomrule
+\end{longtblr}
+
+\section{螺旋推进的 RE 过程与变更影响控制}
+
+需求工程并非单向流水线，而是获取、规范化与验证高度交织的迭代过程：
+\begin{enumerate}
+  \item \textbf{需求获取与分析（Elicitation \& Analysis）}：通过访谈、人种学观察（Ethnography，深入实际工作现场观察隐性操作习惯）与场景分析，经历“发现 $\rightarrow$ 分类组织 $\rightarrow$ 优先级协商 $\rightarrow$ 规范化”四步；主要难点在于干系人术语不统一、诉求冲突、组织政治博弈及需求漂移。
+  \item \textbf{需求规范化（Specification）}：编制软件需求规格说明书（SRS），形式从结构化自然语言、UML 图表到严谨但客户难读的形式化数学规约不等；黄金原则是\textbf{描述做什么（WHAT），而非提前绑定怎么做（HOW）}。
+  \item \textbf{需求验证（Validation）}：交付后修复需求错误的成本最高可达修复实现错误的 \textbf{100 倍}。验证评审必须检查五个维度：\textbf{有效性（Validity）}、\textbf{一致性（Consistency）}、\textbf{完整性（Completeness）}、\textbf{现实可行性（Realism）}与\textbf{可验证性（Verifiability）}，常用正式评审会与原型法。
+  \item \textbf{需求管理（Requirements Management）}：面对环境、法规与干系人诉求变化，必须为每条需求建立唯一 ID 与\textbf{可追溯性（Traceability）}矩阵。所有变更严格遵循三步流程：\textbf{问题分析与变更规范化} $\rightarrow$ \textbf{借助可追溯链做影响分析与成本核算（Change Analysis \& Costing）} $\rightarrow$ \textbf{同步更新需求、架构与代码}。
+\end{enumerate}
+
+\section{架构与设计的边界及系统建模视角（C5）}
+
+课程在系统建模开篇给出了极其精准的语义辨析：
+\begin{conceptbox}[软件架构（Architecture）vs. 软件设计（Design）]
+\begin{itemize}
+  \item \textbf{Software Architecture} 关注系统宏观结构与基本属性，核心回答“\textbf{What we are building}”，其根本职责是\textbf{管理不确定性（Manages uncertainty）}，并沉淀可跨项目复用的架构模式（如微内核、事件驱动、本地优先架构）。
+  \item \textbf{Software Design} 关注单一模块或组件的内部职责、接口与数据结构，核心回答“\textbf{How we are building}”，其根本职责是\textbf{规避不确定性（Avoids uncertainty）}，通过创建型/结构型/行为型设计模式保障代码清晰可测。
+\end{itemize}
+\end{conceptbox}
+
+构建模型时需分清\textbf{现有系统模型}（用于梳理存量行为、提炼痛点）与\textbf{拟建系统模型}（用于向干系人对齐方案与指导实现），并按用途控制精度——用于\textbf{讨论}的模型允许不完整，用于\textbf{归档}的模型要求准确但不必事无巨细，唯有用于\textbf{代码生成}的模型才要求全量精确形式化。
+
+\begin{longtblr}[
+  caption = {系统建模的四大正交视角与 UML 核心视图 / System Modeling Perspectives},
+  label = {tbl:uml-perspectives},
+]{
+  colspec = {Q[l,wd=2.9cm] X[1.3,l] X[1.2,l]},
+}
+\toprule
+建模视角 & 关注焦点 & 核心图表与适用场景 \\
+\midrule
+外部视角（External / Context） & 系统与外部环境的边界划分（Context Models）；边界划定本质往往也是组织与权责决策 & 系统上下文图（System Context Diagram） \\
+交互视角（Interaction） & 外部角色与系统、内部组件之间的动态协作消息流，用于检验可用性、性能与可靠性 & 用例图（Use Case）、时序图（Sequence Diagram） \\
+结构视角（Structural） & 系统的静态模块组成、实体关系与数据组织 & 类图（Class Diagram）、组件图、ER 图 \\
+行为视角（Behavioral） & 系统对外部或内部刺激的动态响应，分为\textbf{数据驱动}与\textbf{事件驱动}两类 & 活动图（Activity Diagram，面向数据/工作流）、状态机图（State Diagram，面向有限状态与实时事件） \\
+\bottomrule
+\end{longtblr}
+
+\subsection{C4 架构分层模型与 MDA 反思}
+
+为解决传统 UML 图容易在同一张画布上混杂“宏观系统边界”与“底层类细节”的痛点，课程引入了 Simon Brown 的 \textbf{C4 模型}~\cite{brown2018c4}，将软件架构按缩放层级（Zoom Levels）划分为四层（图~\ref{fig:c4-model}）：Level 1 \textbf{系统上下文（System Context）} 聚焦用户与系统全景关系；Level 2 \textbf{容器（Container）} 展示独立部署运行单元（桌面端、核心进程、数据库等）；Level 3 \textbf{组件（Component）} 刻画容器内部的模块职责与边界接口；Level 4 \textbf{代码（Code）} 则落实为具体类与函数（通常由 IDE 自动提取而非手工维护）。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.45cm,
+  lvl/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, minimum height=0.62cm, align=center, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=1.8mm]}, semithick, draw=AccentColor}
+]
+  \node[lvl, minimum width=9.8cm, fill=PrimaryColor!8!white] (c1) {Level 1: System Context（系统上下文：人、外部系统与宏观边界）};
+  \node[lvl, minimum width=8.2cm, below=0.28cm of c1, fill=AccentColor!8!white] (c2) {Level 2: Container（容器：可独立运行的进程、应用与数据存储）};
+  \node[lvl, minimum width=6.6cm, below=0.28cm of c2, fill=MethodColor!8!white] (c3) {Level 3: Component（组件：容器内部高内聚模块与显式接口）};
+  \node[lvl, minimum width=5.0cm, below=0.28cm of c3, fill=InsightColor!8!white] (c4) {Level 4: Code（代码：类、接口与函数实现）};
+
+  \draw[arr] (c1.south) -- (c2.north);
+  \draw[arr] (c2.south) -- (c3.north);
+  \draw[arr] (c3.south) -- (c4.north);
+\end{tikzpicture}
+\captionof{figure}{C4 架构分层缩放模型（由宏观边界逐层下钻至代码元素）}
+\label{fig:c4-model}
+\end{center}
+
+课程还讨论了\textbf{模型驱动架构（Model-Driven Architecture, MDA）}的理想与局限：MDA 企图依次通过\textbf{计算无关模型（CIM）$\rightarrow$ 平台无关模型（PIM）$\rightarrow$ 平台特定模型（PSM）}自动生成生产代码，但在商业实践中普及有限，根因在于“便于人类沟通的抽象”往往与“满足高性能/低耦合的底层实现抽象”存在错配，且软件工程真正的瓶颈极少是编写常规业务代码本身，而是需求演化、遗留集成、安全可靠性与测试验证。
+
+\begin{examplebox}[大作业实战印证：NFR 驱动三进程隔离与 Local-First 架构（ADR-004 / 005 / 006）]
+在桌面邮件客户端大作业中，非功能需求 \texttt{M7} 要求界面操作响应时间低于 $100\,\mathrm{ms}$（远低于跨公网访问 Gmail IMAP/SMTP 的数百毫秒 RTT），同时 \texttt{NFR-3} 要求安全渲染不可信的 HTML 邮件。这两条 NFR 直接决定了系统的核心架构决策：
+\begin{enumerate}
+  \item \textbf{三进程隔离（ADR-004）}：采用 \texttt{Renderer}（纯 React UI，开启 \texttt{contextIsolation} 与 \texttt{sandbox}，无 Node 权限）+ \texttt{Main}（窗口、系统通知、加密存储托管）+ \texttt{Core}（Electron \texttt{utilityProcess} 承载同步引擎、SQLite 与网络客户端），各边界通过基于 \texttt{zod} 校验的契约先导（Contract-First）\texttt{MessagePort} RPC 通信，防止不可信邮件破坏宿主或耗时 I/O 阻塞界面。
+  \item \textbf{Local-First 与乐观操作队列（ADR-005 / ADR-006）}：以规范化本地 SQLite 作为 UI 唯一读源；用户标记已读、删除或移动邮件时，在同一本地事务中同时更新视图状态与持久化待办操作队列，界面毫秒级响应并支持离线使用，后台队列异步向服务器重放并在被拒绝时回滚并提示原因。
+\end{enumerate}
+此外，需求编号（如 \texttt{M1--M9}、\texttt{O1--O3}、\texttt{NFR-1--7}）从需求文档贯穿至架构设计文档、Test Plan 与 Final Report，完整落地了课程强调的端到端需求可追溯性（Traceability）。
+\end{examplebox}
+
+\begin{methodbox}[本章方法论提炼：让 NFR 与架构互相校准]
+\begin{enumerate}
+  \item \textbf{先量化 NFR，再画架构图}：功能需求决定“有哪些模块”，但非功能需求（延迟预算、安全隔离、离线能力、平台约束）才真正决定“模块之间如何拆进程、如何通信”。
+  \item \textbf{按受众选模型精度，用 ADR 锁住“为什么”}：沟通时用 C4 Context/Container 与精简用例，实现时用时序图/状态机约束竞态与边界；同时用轻量化架构决策记录（ADR）保留“被否决的备选方案及其原因”，比单纯画静态 UML 图更能支撑后续演化。
+\end{enumerate}
+\end{methodbox}

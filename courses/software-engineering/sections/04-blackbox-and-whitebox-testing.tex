@@ -1,0 +1,95 @@
+\chapter{黑盒测试、白盒测试与持续集成 / Testing and Continuous Integration}
+
+软件测试的根本目标不是“证明程序没有缺陷”（穷举在数学与计算上均不可能），而是系统化地暴露缺陷、评估风险并建立软件质量信心。工程上严格区分两项互补验证：\textbf{确认（Validation）}回答“是否构建了正确的产品（Are we building the right product?）”，而\textbf{验证（Verification）}回答“是否正确地构建了产品（Are we building the product right?）”。高质量的测试体系还必须具备可追溯性（与需求编号对齐）、确定性（结果可重复复现）以及成本–风险平衡。
+
+\section{测试产物层级与敏捷测试四象限（C8）}
+
+测试规划遵循从宏观到微观的三层产物体系：跨项目共享的\textbf{测试策略（Testing Strategy）}定义总体方法与质量门禁；针对具体项目的\textbf{测试计划（Test Plan）}界定范围、环境、风险项与验收标准；具体的\textbf{测试用例（Test Case）}则以 \textbf{Given（初始状态）– When（触发动作）– Then（预期结果）} 形式精确固化输入数据与断言。
+
+为了避免团队把测试狭隘地等同于“写几个单元测试”或“上线前点一点界面”，课程引入了 Crispin 与 Gregory 的\textbf{敏捷测试四象限（Agile Testing Quadrants）}~\cite{crispin2009agile}（见图~\ref{fig:agile-quadrants}），按“面向技术 vs. 面向业务”和“支持团队开发 vs. 评价最终产品”划分为 Q1–Q4：
+
+\begin{center}
+\begin{tikzpicture}[
+  qbox/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=2pt, text width=4.6cm, minimum height=1.55cm, align=left, inner sep=6pt, font=\scriptsize}
+]
+  \node[font=\scriptsize\bfseries, color=AccentColor] at (0, 2.15) {面向业务（Business-Facing）};
+  \node[font=\scriptsize\bfseries, color=AccentColor] at (0, -2.15) {面向技术（Technology-Facing）};
+  \node[font=\scriptsize\bfseries, color=MethodColor, rotate=90] at (-5.35, 0) {支持团队（Supporting Team）};
+  \node[font=\scriptsize\bfseries, color=InsightColor, rotate=90] at (5.35, 0) {评价产品（Critique Product）};
+
+  \node[qbox, draw=MethodColor, fill=MethodColor!5!white] (q2) at (-2.5, 1.0) {\textbf{Q2：功能与故事测试（自动/手动）}\\Functional Tests、Story Tests、原型与业务流程仿真};
+  \node[qbox, draw=InsightColor, fill=InsightColor!5!white] (q3) at (2.5, 1.0) {\textbf{Q3：探索与体验评价（手动为主）}\\Exploratory Testing、Usability、UAT、Alpha/Beta};
+  \node[qbox, draw=MethodColor, fill=MethodColor!5!white] (q1) at (-2.5, -1.0) {\textbf{Q1：单元与组件测试（高度自动化）}\\Unit Tests、Component Tests、契约与构建验证};
+  \node[qbox, draw=InsightColor, fill=InsightColor!5!white] (q4) at (2.5, -1.0) {\textbf{Q4：非功能与安全评估（工具驱动）}\\Performance、Load、Stress、Security \& ``-ilities''};
+\end{tikzpicture}
+\captionof{figure}{敏捷测试四象限（Q1–Q4）：兼顾开发支持与产品批判性评价}
+\label{fig:agile-quadrants}
+\end{center}
+
+\section{黑盒测试设计技术}
+
+\textbf{黑盒测试（Black-Box Testing）}在不依赖内部源码的前提下，基于规格说明设计输入刺激并核验输出行为。其用例数量爆炸与否取决于采用\textbf{单故障假设（Single Fault Assumption，假设各输入变量互不耦合）}还是\textbf{多故障假设（Multiple Fault Assumption，考虑多变量并发边界组合）}。
+
+\begin{longtblr}[
+  caption = {四大经典黑盒测试设计技术与用例规模复杂度 / Black-Box Test Design Techniques},
+  label = {tbl:bb-testing},
+]{
+  colspec = {Q[l,wd=3.1cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+技术名称 & 核心思想与分类 & $n$ 个输入变量下的用例规模 \\
+\midrule
+边界值分析（BVA） & 缺陷最易潜伏在极值边缘，取 $min, min+1, nom, max-1, max$（健壮型再加 $min-1, max+1$） & 基本 BVA：$4n+1$；健壮 BVA：$6n+1$；最坏情况（多故障）：$5^n$；健壮最坏情况：$7^n$ \\
+等价类划分（ECP） & 将输入域切分为互不相交的有效与无效等价类，同类输入预期触发相似响应 & 弱一般（单故障有效）/ 强一般（笛卡尔积）；弱健壮（单次一个无效类）/ 强健壮（全组合） \\
+因果图与状态转换表 & 适用于有限状态机（FSM）系统（如登录重试锁定、异步操作队列状态流转） & 覆盖所有合法/非法状态节点与转移边（Transitions） \\
+判定表（Decision Table） & 将复杂布尔条件组合与对应动作列为真值规则矩阵 & 通过\textbf{反向规则、冗余规则、输出规则}三项化简原则剔除等价冗余组合 \\
+\bottomrule
+\end{longtblr}
+
+\section{白盒测试覆盖准则与集成/CI 工作流（C9）}
+
+\textbf{白盒测试（White-Box / Structural Testing）}依据代码内部控制流与结构设计用例，擅长发现死代码和遗漏分支；但其固有局限是容易“被现有代码实现牵着鼻子走”，无法发现代码中原本就漏写的业务需求。主要结构覆盖准则按强弱递进如下：
+\begin{enumerate}
+  \item \textbf{语句覆盖（Statement Coverage）}：每条可执行语句至少运行一次；可查出死代码，但 100\% 语句覆盖并不保证覆盖所有分支走向。
+  \item \textbf{分支/判定覆盖（Branch / Decision Coverage）}：确保每个判定条件的 True 与 False 出口均至少执行一次；100\% 分支覆盖蕴含 100\% 语句覆盖，最少用例数常由独立控制流端点数决定。
+  \item \textbf{条件覆盖（Condition Coverage）}：针对含 \texttt{\&\&} / \texttt{||} 的复合布尔条件，验证每个原子条件的真假值能否独立影响判定结果并排查冗余条件（用例数介于 $n+1$ 到 $2^n$）。
+  \item \textbf{循环覆盖（Loop Coverage）}：对\textbf{简单循环}测试跳过（0 次）、1 次、2 次、常规 $m$ 次、边界 $n-1$、$n$ 与 $n+1$ 次；对\textbf{嵌套循环}由内向外固定外层为最小值逐层展开；对\textbf{级联循环}视是否共享状态分别按独立或嵌套处理。
+  \item \textbf{路径覆盖（Path Coverage）}：企图穷举所有控制流组合路径，在含循环程序中路径数趋于无穷，工程上难以手工全覆盖。
+\end{enumerate}
+
+在单元之上，\textbf{集成测试（Integration Testing）}验证模块组合与跨边界协议交互，包括五种集成策略：
+
+\begin{longtblr}[
+  caption = {五种集成测试策略对比 / Integration Testing Strategies},
+  label = {tbl:integration-strategies},
+]{
+  colspec = {Q[l,wd=2.9cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+集成策略 & 实施顺序与辅助构件 & 优缺点与适用场景 \\
+\midrule
+自顶向下（Top-down） & 从顶层调度模块开始，下层依赖暂用桩模块（Stubs）替代 & 尽早验证高层架构与用户交互流；但下层核心基础设施缺陷暴露较晚。 \\
+自底向上（Bottom-up） & 先测底层存储/网络模块，通过驱动器（Drivers）向上组装 & 基础设施稳固、无需编写大量桩函数；但完整业务流程直到最后才可见。 \\
+三明治/伞状（Sandwich） & 上下两端同时推进，中间层汇合（输入自底向上，输出自顶向下） & 并行度高、缩短集成周期；需同时维护少量驱动器与桩。 \\
+调用图法（Call Graph） & 基于真实调用图的配对（Pairwise）或邻域路径组装 & 贴合实际调用拓扑，减少无意义的孤立桩/驱动开销。 \\
+大爆炸法（Big Bang） & 所有模块一次组装后整体开测 & 无需桩与驱动，但缺陷定位极其困难，集成风险最高，工程中应尽量避免。 \\
+\bottomrule
+\end{longtblr}
+
+每次代码变更后，必须执行选择性或全量\textbf{回归测试（Regression Testing）}，并依托\textbf{持续集成（Continuous Integration, CI）}保持主线始终处于绿色可部署状态：标准 CI 流水线拉取单一代码库 $\rightarrow$ 清理并完整构建 $\rightarrow$ 自动运行单元/集成/回归测试与静态检查（Lint）$\rightarrow$ 输出测试报告。在现代\textbf{基于智能体（Agent-based）的团队工作流}中，这一机制进一步演进为：任务拆解 $\rightarrow$ 独立沙箱分支开发 $\rightarrow$ PR 自动化 CI 门禁（构建、Lint、测试）$\rightarrow$ 独立人工或无上下文审查代理 Review $\rightarrow$ 合并队列（Merge Queue）与持续部署。
+
+\begin{examplebox}[大作业实战印证：协议级 Fake IMAP 服务器与多层级测试防线（ADR-014）]
+邮件客户端大作业最脆弱的环节在于同步引擎与异步操作队列面对真实网络抖动及 Gmail 协议怪癖时的正确性。团队在 \texttt{ADR-014} 中构建了远超普通 Mock 的分层测试架构：
+\begin{enumerate}
+  \item \textbf{协议级 Fake IMAP Server 与 Oracle 不变量校验}：在本地自建可脚本化的真协议 Fake IMAP 服务器与 SMTP Sink（测试时用 \texttt{selfsigned} 动态生成证书），并为其注入 \texttt{gmail} 行为“人格（Personality）”（如 \texttt{SPECIAL-USE}、非 Trash 文件夹 \texttt{EXPUNGE} 仅归档）。场景测试直接驱动真实的 \texttt{imapflow} 客户端、真实 \texttt{better-sqlite3} 数据库与真实调度逻辑，并在每轮操作后用独立 \textbf{Oracle} 检查本地状态与服务端期望状态的不变量及二次同步幂等稳定性。
+  \item \textbf{规模与教训}：最终形成 CI 每次推送必跑的 692 项自动测试（单元、契约与场景）、22 项 Playwright Electron E2E 测试（含 \texttt{axe-core} WCAG 2.2 A/AA 无障碍扫描），外加真实 Gmail 冒烟测试与第二台干净电脑人工安装/通知清单。
+  \item \textbf{两个深刻的测试方法论教训}：第一，测试 \texttt{DOMPurify} 净化管道时，在 \texttt{happy-dom} 环境下因实现差异导致 \texttt{<script>} 未被清除且测试假通过，切换为 \texttt{jsdom} 后才真正有效验证；第二，一次“仅允许打开一个对话框”的测试因查询条件过于宽泛而在存在两个对话框时依然通过——由此总结出重要铁律：\textbf{验证“拒绝/唯一性”断言时，必须先人为构造失败条件确认测试确实能报错（Make a failing test first）}。
+\end{enumerate}
+\end{examplebox}
+
+\begin{methodbox}[本章方法论提炼：让测试从“形式主义”变成“真实防线”]
+\begin{enumerate}
+  \item \textbf{黑盒保需求边界，白盒保结构死角，Oracle 保状态一致}：用 BVA/ECP/状态机覆盖需求边界，用分支与循环测试消灭盲区；而对于有状态的异步系统，应使用“真实驱动 + 协议级仿真器 + 状态不变量 Oracle”替代脆弱的浅层函数 Mock。
+  \item \textbf{警惕“假绿（False-Green）”测试}：当测试依赖特定运行环境（如 DOM 实现、真实通知中心、安装脚本钩子）时，务必验证测试在故障条件下确实会失败，避免测试代码与被测代码同时犯错。
+\end{enumerate}
+\end{methodbox}

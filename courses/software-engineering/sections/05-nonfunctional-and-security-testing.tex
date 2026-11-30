@@ -1,0 +1,62 @@
+\chapter{非功能性测试与网络安全审查 / Non-Functional and Security Testing}
+
+在敏捷测试四象限中，\textbf{Q4 象限}面向技术并用于批判性评价产品（Critique Product），涵盖性能、负载、压力、可扩展性、可靠性以及安全测试~\cite{crispin2009agile}。由于非功能属性极易流于空泛，所有非功能测试断言（Non-Functional Assertions）都必须满足六大原则：\textbf{具体（Specific）}、\textbf{可测量（Measurable）}、\textbf{可测试（Testable）}、\textbf{一致（Consistent）}、\textbf{清晰（Clear）}且\textbf{排他（Exclusive，不留隐含假设）}。
+
+\section{性能、负载、压力与可靠性测试（C10）}
+
+设计 Q4 性能类测试时，首先应刻画系统的\textbf{操作剖面（Operational Profile）}——明确核心功能、典型使用频率、关键程度及时间分布，再结合等价类与边界值借助剖析器（Profilers）、系统监控与负载生成工具（如 JMeter、NeoLoad、LoadRunner）执行。四类易混淆的性能测试职责如下：
+
+\begin{longtblr}[
+  caption = {性能、负载、压力与可扩展性测试对比 / Q4 Performance Testing Matrix},
+  label = {tbl:q4-perf},
+]{
+  colspec = {Q[l,wd=2.9cm] X[1.2,l] X[1.4,l]},
+}
+\toprule
+测试类型 & 核心问题 & 关注点与工程产出 \\
+\midrule
+性能测试（Performance） & 系统运行得有多好？ & 建立响应时间与资源消耗基准（Baseline），定位数据库/代码热点瓶颈，评估每次变更后的性能回归。 \\
+负载测试（Load） & 系统能承受多大正常/峰值负载？ & 观测并发用户数或数据规模增长时吞吐量与延迟的退化曲线，测定最大安全承载极限。 \\
+压力测试（Stress） & 非标准极限或意外突发故障下系统是否崩盘？ & 模拟断电、断网、数据库离线重启、RAID 重建或 CPU 抢占，验证系统是否优雅降级而非数据损坏。 \\
+可扩展性（Scalability） & 面对未来用户/数据增长如何扩容？ & 识别限制横向或纵向扩展的瓶颈组件及所需的架构重构边界。 \\
+\bottomrule
+\end{longtblr}
+
+在可靠性工程中，需厘清因果链条：人为失误引入\textbf{缺陷（Fault）} $\rightarrow$ 运行时组件进入偏离规格的\textbf{错误状态（Error）} $\rightarrow$ 最终对外表现为超出预期边界的\textbf{系统失效（Failure）}。常见可靠性度量包括 FIO（失效强度目标）、POFOD（按需失效概率）、ROCOF（失效发生率）、MTTF（平均失效前时间）、MTBF（平均失效间隔时间）与 AVAIL（可用性）。工程上通过故障避免、故障检测纠正与容错实现可靠性，并严格区分两个概念：\textbf{鲁棒性（Robustness）}指系统在故障下以较低输出或性能继续运行而不崩溃；\textbf{弹性/恢复力（Resilience）}指系统在故障期间临时降级，并在故障消除后自动恢复至原有服务水平。此外，Q4 测试还涵盖兼容性/配置测试、互操作性测试、备份恢复测试，以及数据迁移验证（单点切换 Single Cutover、并行运行 Parallel Running 或渐进迁移 Gradual Migration）。
+
+\section{威胁建模与五步网络安全审查框架（C10 + EX）}
+
+非功能安全测试不同于“测试登录按钮是否工作”的功能测试，其目标是站在外部攻击者视角发掘漏洞与错误配置。第 10 讲归纳了五阶段威胁建模流程（信息收集 $\rightarrow$ 识别威胁路径 $\rightarrow$ 识别威胁 $\rightarrow$ 识别漏洞 $\rightarrow$ 基于 \textbf{DREAD} 模型按 Damage、Reproducibility、Exploitability、Affected users、Discoverability 排序风险），并警示了常见安全缺陷（自研密码、硬编码密钥、缺乏服务端集中输入校验、报错泄露账户存在性、SQLi/XSS/目录遍历等）。
+
+在此基础上，丹麦 Octopus Inc 创始人 Gillian Comley 在特邀讲座中给出了面向真实企业监督与代码审计的\textbf{安全审查五步时间线（Cyber Security Oversight Timeline）}：
+
+\begin{longtblr}[
+  caption = {安全审查五步时间线与核心实践（EX Guest Lecture）},
+  label = {tbl:security-oversight},
+]{
+  colspec = {Q[l,wd=2.9cm] X[1.4,l] X[1.2,l]},
+}
+\toprule
+审查阶段 & 核心目标与审查对象 & 关键标准与落地技术 \\
+\midrule
+1. 前期准备（Pre-work） & 厘清适用法律与行业框架（NIS、GDPR、PCI），访谈 C-level 至一线团队；审视工业 IT/OT 分区 & \textbf{ISA/IEC 62443}；\textbf{普渡模型（Purdue Model）}要求 IT（L4–5）与 OT（L0–3）间经 L3.5 IT/OT DMZ 严格隔离。 \\
+2. 深入调查（In the Thick of It） & 侦探式取证：核对实证是否与团队口述一致；审查跨区网络管道（Conduits）与开发周期 & \textbf{IEC 62443-4-1 SDL}（安全需求/设计/实现/验证）；排查越权 SQL 脚本与参数化防 SQLi 实现。 \\
+3. 事实而非感觉（Facts Not Feelings） & 坚持零信任，围绕 \textbf{5Cs（Context, Components, Connections, Code, Configuration）} 开展证据审查 & 人工\textbf{安全代码审查}弥补 SAST/DAST 盲区（分\textbf{基线审查}与\textbf{差异审查}）；对照 OWASP 十大安全编码原则。 \\
+4. 黄金大道（Yellow Brick Road） & 依据系统化检查清单校准认证会话、访问控制（防 IDOR 与提权）及密码学配置基线 & \textbf{CIS Benchmarks} 配置基线、AES-256 / RSA-2048+、默认拒绝、Fail Securely、基础镜像更新。 \\
+5. 下一步行动（Next Steps） & 结合模式扫描、\textbf{数据流分析（Source $\rightarrow$ Sink）}与\textbf{业务逻辑审查}（状态机/竞态条件）定位深层漏洞 & 使用 \texttt{grep} 扫描硬编码密钥与危险函数（如 \texttt{eval}）；出具含 CWE、复现步骤与修复建议的透明报告。 \\
+\bottomrule
+\end{longtblr}
+
+\begin{examplebox}[大作业实战印证：邮件 HTML 纵深防御（ADR-009）与万封邮件性能实测]
+\begin{enumerate}
+  \item \textbf{多层隔离防线与实证纠偏（ADR-009）}：电子邮件正文 HTML 属于完全不可信输入，可能携带脚本、危险 URL Scheme、追踪像素或破坏宿主样式的 CSS。项目构建了有序的 \texttt{BodyPipeline} 纵深防御：先在渲染层以白名单配置运行 \texttt{DOMPurify} 净化，再嵌入不启用 \texttt{allow-scripts} 的沙箱 \texttt{iframe}，并施加严格 CSP。有趣的是，在 Polish 阶段通过故意弱化 CSP 的实证探测发现，Chromium 会将宿主页面的 CSP 继承应用于 \texttt{srcdoc} 子框架，从而使设计更加精简可靠——\textbf{“探针实证胜过纸面猜测（Probing beat assuming）”}。
+  \item \textbf{大邮箱性能验证（Q4）}：针对 \texttt{M7} 响应性预算（P1--P5），测试人员构建了含 $10{,}000$ 封邮件、$2{,}000$ 个会话的测试邮箱并在构建包上实测：点击交互反馈仅 $4\text{--}15\,\mathrm{ms}$（预算 $100\,\mathrm{ms}$），打开本地缓存邮件仅 $53\,\mathrm{ms}$（预算 $300\,\mathrm{ms}$），配合列表虚拟化（\texttt{@tanstack/react-virtual}）以极大裕度达标。
+\end{enumerate}
+\end{examplebox}
+
+\begin{methodbox}[本章方法论提炼：让非功能属性可观测、可阻断]
+\begin{enumerate}
+  \item \textbf{把“-ilities”翻译成数字预算与实证脚本}：不要在需求里写“响应快”或“系统安全”，而要写明 $10{,}000$ 封邮件下 P1 $\le 100\,\mathrm{ms}$、或遵循 5Cs + Source-to-Sink 数据流检查清单，并用真实构建包度量而非只在开发机空数据下估算。
+  \item \textbf{人工业务逻辑审查不可替代}：自动化扫描（SAST/DAST）无法理解邮件客户端的退订、重登录、状态机竞态或 IT/OT 跨区越权语义，必须结合基线/差异人工代码审查与透明复盘。
+\end{enumerate}
+\end{methodbox}

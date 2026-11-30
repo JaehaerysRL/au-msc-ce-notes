@@ -1,0 +1,65 @@
+\chapter{软件演化、遗留系统与软件复用 / Evolution and Software Reuse}
+
+绝大多数软件系统的生命周期中，真正耗费预算的并非最初的“从零开发”，而是系统上线后的持续修改与维护~\cite{sommerville2016software,reussner2019managed}。现代软件工程一方面需要科学管理存量系统的演化与再工程，另一方面则通过系统化的软件复用把工程精力聚焦到真正的业务差异化上。
+
+\section{软件演化过程、维护成本与遗留系统决策（C6）}
+
+由于新业务需求、缺陷暴露、硬件/OS 升级与安全合规变化，\textbf{软件变更是不可避免的（Change is inevitable）}。软件开发与演化共同构成一条连续的螺旋推进过程（Release 1 $\rightarrow$ Release 2 $\rightarrow \dots$），整个生命周期通常经历三阶段：\textbf{演化阶段（Evolution）}（功能随新需求持续演进）、\textbf{服务阶段（Servicing）}（系统依然有价值，但只做缺陷修复与环境适配，不再加新功能）以及\textbf{逐步淘汰阶段（Phase-out / Retirement）}。
+
+在标准演化流程中，变更请求（Change Requests）需依次经过\textbf{影响分析（Impact Analysis）}、\textbf{发布计划（Release Planning}——统筹故障修复、平台适配与系统增强三类变更）、\textbf{变更实现}与\textbf{系统发布}；而在遇到威胁可用性或安全性的线上危急故障时，允许启用\textbf{紧急修复流程（Emergency Repair）}直接定位并修改源码交付，事后再补全文档与回归测试。若开发期采用敏捷而接手运维的团队采用计划驱动，演化团队会因缺乏详尽文档而陷入认知黑洞；反之若开发为瀑布而演化团队偏敏捷，新团队则必须耗费大量成本从零补建自动化测试套件与重构历史代码。
+
+\subsection{软件维护为何如此昂贵}
+
+软件维护包含三类活动：\textbf{缺陷修复（Fault repairs）}、\textbf{环境适配（Environmental adaptation）}与\textbf{功能增删改（Functionality addition and modification）}。统计表明，维护成本通常是初始开发成本的 \textbf{2 到 100 倍}，且在维护期新增功能的代价显著高于开发期，核心原因在于四点：（1）维护团队更换带来的重新理解成本；（2）开发与维护团队分离使开发者缺乏编写高可维护代码的激励；（3）维护工作往往不被重视、人才流失快；（4）随历史补丁不断叠加，代码结构持续退化腐化，修改局部的副作用愈发不可预测。
+
+\subsection{遗留系统管理、组合评估与软件再工程}
+
+依赖过时技术栈或老旧硬件的\textbf{遗留系统（Legacy Systems）}并非纯粹的代码集合，而是包含硬件、软件、支撑库与人工业务流程的\textbf{社会–技术系统（Socio-technical systems）}。衡量遗留系统质量的三个实用定量指标包括：累计变更请求数量（越多往往质量越差）、涉及的 UI 界面数量（越多则越冗余不一致）以及历史数据规模（旧数据的清洗与一致性迁移成本极高）。
+
+决策时不能一刀切地“全部重写”，而应依据\textbf{系统质量（System Quality）}与\textbf{商业价值（Business Value）}构建组合评估矩阵（Portfolio Assessment）~\cite{sommerville2016software}：
+
+\begin{longtblr}[
+  caption = {遗留系统组合评估矩阵与演化策略 / Legacy System Portfolio Assessment},
+  label = {tbl:legacy-portfolio},
+]{
+  colspec = {Q[l,wd=3.2cm] Q[l,wd=2.8cm] X[1.4,l]},
+}
+\toprule
+象限状态 & 推荐策略 & 工程决策依据 \\
+\midrule
+低质量、低商业价值 & \textbf{废弃（Scrap）} & 维护成本高且对业务贡献微弱，应直接关停系统并改造业务流程。 \\
+高质量、低商业价值 & \textbf{维持维护（Maintain）} & 系统稳定且开销低，只需做最低限度缺陷修复，不必投入高额重构。 \\
+高质量、高商业价值 & \textbf{继续演化（Continue / Evolve）} & 核心业务支柱且结构健康，按标准演化流程持续注入新能力。 \\
+低质量、高商业价值 & \textbf{再工程（Re-engineer）或替换（Replace）} & 业务离不开但维护代价失控；若需求稳定优先做不改功能的\textbf{软件再工程}，风险远低于从零重写。 \\
+\bottomrule
+\end{longtblr}
+
+\textbf{软件再工程（Software Re-engineering）}是指在不改变遗留系统原有对外功能的前提下，对架构混乱、高频维护的子系统进行结构梳理、代码清洗重构与文档补全。相比推倒重来（面临需求理解偏差、开发延期与人员更替等高风险），再工程能够在保留既有领域逻辑的基础上大幅降低长期认知负担与风险。
+
+\section{软件复用的层次、技术载体与陷阱（C7）}
+
+系统化复用旨在以更低成本、更短周期交付更高可靠性的软件（因复用资产已在真实生产环境中经受检验）。复用可分为四个粒度层次：\textbf{系统复用}（复用完整系统家族）、\textbf{应用复用}（直接整合现成应用）、\textbf{组件复用}（复用独立子系统或组件包）以及\textbf{对象与函数复用}（复用类库与标准库）。
+
+然而工程落地中常面临五大阻力：组件库的建设与检索适配成本、缺乏源码时因上游升级引发的兼容性难题、工具链支持不足，以及心理层面的\textbf{“非我所创”综合征（Not-Invented-Here, NIH Syndrome）}——工程师往往高估自研可控性而拒绝复用成熟方案。
+
+在架构载体上，课程重点对比了三类主流复用形式：
+\begin{enumerate}
+  \item \textbf{应用框架（Application Frameworks）}：中等规模的骨架式复用实体（如基于 MVC 的 Web 应用框架），核心特征是\textbf{控制反转（Inversion of Control, IoC）}——由框架掌控主运行循环，通过回调调用开发者编写的业务代码。
+  \item \textbf{软件产品线（Software Product Lines, SPL）}：面向同一领域不同客户共享统一架构与核心资产的应用家族，由\textbf{核心组件}（不修改）、\textbf{可配置组件}（参数定制）与\textbf{特化组件}（按领域替换）组成。与纯面向对象框架不同，SPL 内嵌特定领域与硬件平台约束，且可按\textbf{设计时配置}（开发期裁剪代码）或\textbf{部署时配置}（实施顾问按客户工作流配置）交付。
+  \item \textbf{商业现成软件复用（COTS）}：包括围绕单一通用产品做深度流程配置的 \textbf{COTS-Solution}（如标准 ERP），以及编写数据适配器（Adaptor）或服务包装器（Service Wrapper）串联多个异构产品的 \textbf{COTS-Integrated}；其主要风险在于功能掌控度受限、互操作性摩擦及供应商生命周期锁定。
+\end{enumerate}
+
+\begin{examplebox}[大作业实战印证：受控复用日志与许可证“洁净室”纪律]
+在邮件客户端大作业中，团队把“软件复用”作为一项显式治理的工程流程（完整记录于 \texttt{docs/reuse-log.md} 与 Final Report 第 4 节）：
+\begin{enumerate}
+  \item \textbf{许可证隔离与概念级“洁净室”复用（ADR-007 / ADR-013）}：优秀的开源参考项目 \textit{Mailspring} 与 \textit{Mailspring-Sync} 采用 copyleft 的 \textbf{GPLv3} 许可证，直接拷贝其源码会传染整个客户端。为此团队确立了严格边界：仅允许在概念层研读其同步引擎、邮件线程索引与独立测试框架设计，将提炼后的设计规律沉淀为 \texttt{docs/research/} 中的纯文字设计笔记；编码实现完全基于这些研究笔记独立完成，\textbf{全程不复制、不打开参考项目代码}，成功吸纳了 4 项关键架构洞察且保持了MIT/Apache-2.0 的干净许可栈。
+  \item \textbf{基础设施复用与供应链卫生}：绝不自研 IMAP/MIME/HTML 净化器或富文本编辑器，而是精选 \texttt{better-sqlite3}（Node-API 预编译二进制免去了打包本地编译链痛苦）、\texttt{imapflow}、\texttt{nodemailer}/\texttt{mailparser}、\texttt{zod}、\texttt{DOMPurify} 等 MIT/Apache-2.0 成熟库；并通过包管理器的最小发布期（minimum release age）规则拦截仅发布 1 天的新包，兼顾开发效率与供应链安全。
+\end{enumerate}
+\end{examplebox}
+
+\begin{methodbox}[本章方法论提炼：存量演化与资产复用的边界决策]
+\begin{enumerate}
+  \item \textbf{对遗留系统先评估“价值 $\times$ 质量”，再动刀}：高价值低质量系统优先通过包装（Wrapping）与局部再工程稳住核心，避免盲目“全面重写”掉入第二系统效应陷阱。
+  \item \textbf{复用必须同时审计“技术接口”与“法律/供应链边界”}：引入任何外部资产（库、参考代码或 AI 工具），均需建立类似 \texttt{reuse-log.md} 的台账，明确版本号、许可证传染性及被隔离在哪个适配器接口之后。
+\end{enumerate}
+\end{methodbox}

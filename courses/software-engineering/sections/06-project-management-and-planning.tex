@@ -1,0 +1,62 @@
+\chapter{软件项目管理、团队协作与项目规划 / Management and Planning}
+
+技术方案决定了系统上限，而\textbf{项目管理（Project Management）}与\textbf{项目规划（Project Planning）}则决定团队能否在有限的时间、预算与人力约束下把系统真正交付出来~\cite{sommerville2016software}。
+
+\section{项目管理、风险控制与人员组织（C11）}
+
+软件工程项目成功的四项标准包括：按期交付、预算可控、满足客户期望，以及维系一个有凝聚力且高效运作的团队。与其他传统工程相比，软件管理面临三大固有难点：\textbf{产品无形}（无法通过肉眼观察实体来判断进度）、\textbf{项目高度一次性（One-off）}（技术栈与业务环境频繁变化）以及\textbf{过程因组织而异}。
+
+\subsection{项目风险管理四步流程}
+
+软件风险按影响对象可分为\textbf{项目风险}（威胁工期与资源，如人员流失）、\textbf{产品风险}（威胁质量与性能）与\textbf{业务风险}（如竞品抢先上市）；按根源则覆盖技术、组织、人员、需求、估算与工具六类。标准风险管理遵循四步闭环：
+\begin{enumerate}
+  \item \textbf{风险识别（Identification）}：利用风险检查表与团队头脑风暴暴露潜在威胁。
+  \item \textbf{风险分析（Analysis）}：评估发生概率与后果严重度（灾难性、严重、可容忍、微不足道），排定优先级。
+  \item \textbf{风险规划（Planning）}：制定三类对策——\textbf{规避策略}（降低概率，如在 Sprint 0 先验证高风险技术点）、\textbf{最小化策略}（减轻损害）与\textbf{应急预案（Contingency Plans）}。
+  \item \textbf{风险监控（Monitoring）}：追踪早期风险指标（如士气下滑、需求频繁变更、连续延期）并动态重估。
+\end{enumerate}
+
+\subsection{人员管理与团队协同心理学}
+
+人是软件组织最核心的资产，人员管理须坚守四项原则：\textbf{一致性（Consistency）}、\textbf{尊重（Respect）}、\textbf{包容性（Inclusion）}与\textbf{诚实（Honesty）}。结合马斯洛需求层次，软件工程师的基础生理与安全需求通常已满足，管理者应重点激发\textbf{社交归属需求}、\textbf{尊重认可需求}与\textbf{自我实现需求}（培训与赋能授权）。
+
+在组建团队时，需审慎平衡三种人格倾向：\textbf{任务导向型（Task-oriented，受工作本身驱动）}、\textbf{自我导向型（Self-oriented，追求个人晋升或回报）}与\textbf{互动导向型（Interaction-oriented，重视团队氛围与协作关系）}。全为自我导向易陷入内耗争权，全为任务导向则易各自为政、缺乏互助；在普遍偏任务导向的工程师团队中，互动导向型成员往往是察觉并化解内部冲突的关键黏合剂。同时，小规模、扁平非正式结构以及多样化的成员构成有助于大幅提升沟通效率与\textbf{团队凝聚力（Group Cohesiveness）}。
+
+\section{软件定价、调度法则与敏捷规划（C12）}
+
+项目规划贯穿\textbf{投标提案（Proposal）}、\textbf{项目启动（Startup）}与\textbf{开发演进（Development）}三个阶段。其中\textbf{软件定价（Software Pricing）}绝非“成本 + 固定利润”的简单算术，而受合同条款（厂商若保留源码所有权以利后续复用，报价可更低）、估算不确定性（加收风险应急费 Contingency）、厂商现金流健康度、新市场切入机会与需求易变性五大商业因素影响，实践中常见先依据客户心理价位“赢标定价（Pricing to Win）”，再通过裁剪首期范围或对后续变更高价收费来平衡收益。
+
+\subsection{计划驱动调度与敏捷规划铁律}
+
+计划驱动开发依赖\textbf{工作分解结构（WBS）}、\textbf{里程碑（Milestone，内部进度检查点）}与\textbf{交付物（Deliverable，正式提交给客户的成果）}，并用活动甘特图和人员分配图调度并行任务（单个任务粒度宜控制在 1–2 周）。在此过程中必须牢记 Frederick Brooks 提出的\textbf{布鲁克斯法则（Brooks's Law）}~\cite{brooks1975mythical}：\textbf{向已经延期的软件项目追加人手，只会因为成倍增长的培训与沟通开销使其交付更晚}。
+
+与之相对，敏捷规划采用\textbf{规划游戏（Planning Game）}分层推进：跨数月的\textbf{发布规划（Release Planning）}排定大版本特性优先级；每 2–4 周的\textbf{迭代规划（Iteration Planning）}依据团队历史速率（Velocity）挑选用户故事；开发成员再将故事拆分为 4–16 小时的具体任务自主认领。敏捷规划有一条不可动摇的\textbf{交付铁律}：每个迭代结束必须交付可运行增量——\textbf{若时间不足，必须果断削减功能范围（Scope），绝不推迟交付截止时间}。
+
+\section{成本估算不确定性与 COCOMO II 模型}
+
+在项目早期，成本估算存在著名的\textbf{不确定性锥（Cone of Uncertainty）}：可行性阶段的工作量估算误差可能达到真实值的 $0.25\times$ 到 $4\times$，直到需求、架构与实现逐步推进才收敛至精确值。工程上结合“基于经验的专家判断”与“算法成本建模（$Effort = A \times Size^B \times M$）”。Boehm 等人提出的 \textbf{COCOMO II} 模型族~\cite{boehm2000cocomo} 按项目演化阶段由粗到细提供四个子模型：
+
+\begin{longtblr}[
+  caption = {COCOMO II 四大成本估算子模型演进 / COCOMO II Sub-Models},
+  label = {tbl:cocomo2},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.2,l] X[1.3,l]},
+}
+\toprule
+子模型名称 & 适用阶段与规模度量 & 核心机制与参数特点 \\
+\midrule
+应用组装模型（Application Composition） & 原型与高复用组装阶段；采用应用点数（Application Points） & 结合原型工具生产力指数估算快速组装工作量，适合脚手架与界面原型期。 \\
+早期设计模型（Early Design） & 需求基本明确后；采用功能点（Function Points） & 在未定详细架构前，用 7 个粗粒度成本乘数因子快速核算可行性预算。 \\
+复用模型（Reuse Model） & 存在大量现成组件整合的项目 & 区分无需改动的\textbf{黑盒复用}与需修改适配的\textbf{白盒复用}，把修改工作量折算为等效新代码行数（ESLOC）。 \\
+后架构模型（Post-Architecture） & 系统架构确立后（最精确） & 用 5 个规模因子（Scale Factors）决定指数 $B = 1.01 + \sum/100$，并引入 \textbf{17 个成本驱动因子（Cost Drivers）}（产品、硬件、人员、项目属性）。 \\
+\bottomrule
+\end{longtblr}
+
+值得强调的是，COCOMO II 的日历工期经验公式 $TDEV = 3 \times (PM)^{(0.33 + 0.2 \times (B - 1.01))}$ 揭示了一个核心工程事实：\textbf{项目最短合理工期（Calendar Time）主要由总人月数 $PM$ 与指数决定，而相对独立于投入人数}——企图用“总人月 ÷ 极短工期”来堆人数压缩周期，几乎必然因沟通与集成过载而适得其反。
+
+\begin{methodbox}[本章方法论提炼：在不确定性锥中管理范围与人月边界]
+\begin{enumerate}
+  \item \textbf{用风险前置对抗早期估算失真}：承认早期 $0.25\times\text{--}4\times$ 的估算误差是客观规律；与其在纸面上美化估算表，不如在 Sprint 0 用技术探针消减最大未知数，并在交付压力下坚守“保截止期、切范围（Cut Scope, Not Schedule）”。
+  \item \textbf{警惕人月幻觉与工具链摩擦}：无论是传统团队还是 AI 辅助开发，新增人力或并行工作流都会带来协同与验证开销，必须留出足够的缓冲给集成与回归检查。
+\end{enumerate}
+\end{methodbox}

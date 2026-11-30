@@ -1,0 +1,58 @@
+\chapter{桌面邮件客户端大作业复盘与 SE 元方法论 / Capstone Case Study and Synthesis}
+
+本课程的实战部分（C0）要求构建一个独立运行的桌面邮件客户端应用程序。本章基于该大作业（桌面客户端 \textit{RainbowMail} v1.0.0，于 2026 年 11 月 21 日冻结发布，达成全部 9 项必选需求 \texttt{M1--M9} 与 3 项客户确认的可选需求 \texttt{O1--O3}，并通过测试计划全部 62 个用例）的设计文档、ADR 决策记录、迭代复盘与最终报告，总结软件工程理论在现代（含 AI 辅助编程）工程实战中的真实落地与经验教训。
+
+\section{项目全景与核心架构决策（ADRs）}
+
+由于团队由单人承担原定 4 人的全部角色，如何在有限学期内高确定性地交付一款兼顾响应性能（\texttt{M7} $<100\,\mathrm{ms}$）、HTML 安全渲染、离线持久化、复杂 IMAP 同步与一键安装包的产品，取决于四项决定全局的早期工程决策：
+
+\begin{longtblr}[
+  caption = {桌面邮件客户端大作业四大核心决策与权衡 / Key Project Decisions},
+  label = {tbl:capstone-decisions},
+]{
+  colspec = {Q[l,wd=3.1cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+核心决策 & 备选与否决方案 & 采纳原因与付出的代价 \\
+\midrule
+先实测 Gmail 行为再动工（ADR-001 / 015） & 直接依据 RFC IMAP 标准编写同步逻辑 & Sprint 0 为期一天的实测探针揭示了 4 项“标准之外的真实行为”：多语言下文件夹须按 \texttt{SPECIAL-USE} 识别、Gmail 自动保存已发邮件（客户端不应重复 append）、非 Trash 下的 \texttt{EXPUNGE} 仅归档、\texttt{IDLE} 推送延迟达 $20\text{--}40\,\mathrm{s}$ 故辅以 $15\,\mathrm{s}$ 轮询。一天实测消除了后续无数隐蔽 Bug。 \\
+收敛至单一服务商 Gmail Only & 同时支持 Gmail 与 Outlook（需 Azure App OAuth 注册且个人版 SMTP 登录受限） & 10 月中旬果断收缩范围：“一个服务商做到极致”远胜“两个都半吊子”。因登录、邮箱与发信已抽象在接口（\texttt{AuthProvider}、\texttt{ImapSession}、\texttt{SendTransport}）之后，缩减范围仅删除了代码而未伤及架构。 \\
+Local-First + 乐观操作队列（ADR-005 / 006） & 每次交互直连服务器并做内存缓存 & 满足 \texttt{M7} 的硬实时体验与离线可用；代价是承担了全项目最复杂的顺序保证、失败重试、崩溃恢复与同步防覆盖逻辑。 \\
+AI 辅助实现 + 人类主导验证与架构 & 手工编写全部代码，或放任 AI 决定系统边界 & 人类牢牢守住“决定正确性”的环节：三进程架构、\texttt{zod} 跨进程契约、每个分支合并审查、真实账号冒烟与干净机器测试；同时引入无实现上下文的独立审查代理（Reviewer Agent）把关。 \\
+\bottomrule
+\end{longtblr}
+
+\section{四维偏差复盘：时间、流程、需求与测试}
+
+大作业最终报告中最具工程反思价值的部分是对计划与执行偏差的坦诚剖析。下表浓缩了四个维度的真实偏差及其根因：
+
+\begin{longtblr}[
+  caption = {大作业四维计划偏差与工程启示 / Four-Dimensional Project Deviations},
+  label = {tbl:capstone-deviations},
+]{
+  colspec = {Q[l,wd=2.5cm] X[1.4,l] X[1.3,l]},
+}
+\toprule
+偏差维度 & 实际执行与原计划的差异 & 根因与应对启示 \\
+\midrule
+时间偏差 & 原计划各占 1 周的 3 个功能冲刺（Sprint 1--3），实际各用 1 个高强度工作日完成；最终冻结日期从 11 月 30 日提前至 11 月 21 日 & AI 编码极大地压缩了“写代码”的时间成本，但\textbf{“验证代码是否正确”并没有等比例变快}。团队没有用省下的时间盲目加新功能，而是全部投入到 4 轮第二台笔记本手工实测、3 个 Release Candidate 迭代与文档对齐。 \\
+流程偏差 & 采用单人适配版 Scrum：取消 GitLab MR 与 Issue 看板，改为本地 \texttt{--no-ff} 合并提交 + 需求文档 User Story 跟踪 & 虽然省略了形式上的 MR 审批流，但强制在每个 \texttt{--no-ff} 合并提交信息中写清“改了什么、为什么、覆盖哪条需求、如何测试”，保留了同等级别的可追溯审计证据；同时增加“每轮独立无上下文代码审查”，共拦截 2 个 Critical、17 个 Important 与 42 个 Minor 缺陷。 \\
+需求偏差 & 除收敛至 Gmail Only 外，补充“关闭主窗口最小化至托盘”以保障后台通知（\texttt{O2}）、“支持删除自建空文件夹”以及“每小时强制重登” & 10 月下旬第二台笔记本实测发现：Gmail 在应用专用密码被吊销后仍会保持已登录 IMAP 会话存活！这一只有真实环境才暴露的问题促成了“每小时自动重登录刷新凭据”的需求补丁。 \\
+测试偏差 & 原计划招募外部用户做可用性测试，因涉及在未签名安装包上输入真实 Gmail 账号密码而改为开发者主导的认知走查（Cognitive Walkthrough）与启发式评估 & 实测证明\textbf{最致命的 3 个缺陷均出现在自动化测试无法触及的 OS/第三方边界}：（1）已吊销密码继续生效；（2）Windows Action Center 中的通知点击回调在 Electron 44 中因 GC 回收丢失；（3）NSIS 静默卸载钩子导致卸载确认弹窗从未出现。每一项均通过“先复现并写失败测试 $\rightarrow$ 再修复”闭环解决。 \\
+\bottomrule
+\end{longtblr}
+
+\section{面向现代与 AI 辅助工程的六大 SE 元方法论}
+
+将本课程 12 讲主课、安全测试讲座与大作业实战复盘融会贯通，可以提炼出六条可直接迁移到任何计算机工程项目（尤其是 AI 编程助手深度参与的项目）的元方法论：
+
+\begin{methodbox}[Software Engineering 六大核心工程元方法论]
+\begin{enumerate}
+  \item \textbf{实证优先于纸面假设（Measure Before Designing）}：标准文档（如 IMAP RFC、第三方 API 文档、框架手册）只描述“理论允许的行为”，而非“真实生产环境的行为”。在 Sprint 0 用一天时间编写最小验证探针实测目标服务与打包环境，能以最低成本消除后期雪崩式返工。
+  \item \textbf{由 NFR 塑造架构，在边界保持可逆（NFR-Driven Architecture \& Reversible Edges）}：延迟预算（$<100\,\mathrm{ms}$）、安全隔离与离线能力决定了进程边界与数据所有权；只要把外部依赖（如认证、邮件协议、发信通道）隔离在清晰契约与接口背后，后期哪怕大幅裁剪或替换范围也只会是“删代码”而非“拆重建”。
+  \item \textbf{当写代码变得廉价，工程瓶颈转移至验证（Verification Is the New Bottleneck）}：AI 辅助开发极大加速了代码产出，却不会自动消除语义错误、并发竞态与平台怪癖。此时软件工程流程的核心价值不再是“催促编码”，而是\textbf{架构约束、静态分层规则（Lint）、多层级测试、独立审查与发布门禁}。
+  \item \textbf{越贴近真实环境的检验，信息密度越高（Test Where Reality Lives）}：单元测试保障纯逻辑，协议级仿真器 + 状态 Oracle 保障同步与状态机，而真实账号冒烟、第二台干净机器的 Release Candidate 检查清单以及“先造失败再看通过”的测试纪律，才能拦截隐蔽的集成与环境缺陷。
+  \item \textbf{受控复用与许可证洁净室纪律（Governed Reuse \& Clean-Room Discipline）}：拒绝“非我所创”综合征的同时，严守许可证隔离与供应链卫生——对于存在传染性协议（如 GPL）的优秀参考项目，采用“概念提炼进研究笔记 $\rightarrow$ 脱离原码独立实现”的洁净室流程，并在复用台账中显式追踪每项依赖。
+  \item \textbf{保底线、切范围、诚实复盘偏差（Cut Scope Not Schedule; Track Deviations Honestly）}：面对工期或人力变化，用“削减范围”保住交付质量与底线；在时间、流程、需求与测试四个维度上如实记录偏差与未尽限制，才是工程专业素养与可信系统的基石。
+\end{enumerate}
+\end{methodbox}
