@@ -1,0 +1,77 @@
+\chapter{生理信号基础：心电（ECG/HRV）与便携脑电（Wearable EEG） / Biosignal Foundations: ECG, HRV \& Wearable EEG}
+\chaptermark{生理信号：ECG/HRV 与便携 EEG}
+\label{chap:biosignals}
+
+在生物自适应 VR 中，准确理解传感器测量的究竟是什么生理机制、其时间响应延迟有多长，以及虚拟现实独有的头动和手部交互如何污染信号，是避免建立脆弱“伪适应”系统的前提。本章梳理外周心电（ECG/HRV）与中枢便携脑电（Wearable EEG）的神经生理机理、特征工程及在 VR 中的交互分工。
+
+\section{心电图（ECG）与心率变异性（HRV） / ECG \& Heart Rate Variability}
+
+\subsection{电生理机制与心跳计时优势 / Cardiac Electrophysiology}
+
+\textbf{心电图（ECG）}通过在体表放置差分电极，直接记录心肌在每个心动周期由窦房结（SA Node）触发、心房除极（P 波）、心室除极（QRS 波群）与心室复极（T 波）所引发的电位变化\cite{taskforce1996hrv}。
+\begin{itemize}
+  \item \textbf{为什么本方向优先选用 ECG 而非 PPG？}：腕表常用的光体积描记法（PPG）通过光学反射间接检测末梢毛细血管搏动，极易受腕带松紧、皮肤微循环灌注压以及外周脉搏波传输延迟影响，峰值钝缓；而 ECG 直接捕获心肌瞬态电冲动，\textbf{R 波峰值（R-peak）极其尖锐且时间定位精确}，在运动间隙能可靠测定逐拍间距。
+  \item \textbf{核心时域特征提取}：定位连续有效 R 峰时间戳序列 $\{t_k\}$ 后，相邻 R--R 间期记为 $\mathrm{RR}_k = t_k - t_{k-1}$（合理生理范围约 $300\text{--}1500\text{ ms}$）。瞬时或窗口心率估算为 $\mathrm{HR} \approx 60 / \overline{\mathrm{RR}}\text{ (bpm)}$；短时心率变异性核心时域指标为相邻 R--R 间期差值均方根（\textbf{RMSSD}）：
+  \begin{equation}
+  \mathrm{RMSSD} = \sqrt{\frac{1}{N-1}\sum_{k=1}^{N-1}\big(\mathrm{RR}_{k+1} - \mathrm{RR}_k\big)^2}.
+  \end{equation}
+\end{itemize}
+
+\subsection{自主神经窗口与 VR 工程实现准则 / Autonomic Window \& VR Constraints}
+
+ECG 之所以能够映射精神状态，是因为心脏起搏受到\textbf{自主神经系统（ANS）}两条拮抗通路的双重支配：
+\begin{enumerate}
+  \item \textbf{交感神经系统（SNS，“战斗或逃跑”）}：在应激、高认知需求或恐惧时激活，驱动心率攀升（HR $\uparrow$）、节律趋向刻板僵硬（HRV $\downarrow$）；
+  \item \textbf{副交感神经系统 / 迷走神经（PNS，“休息与消化”）}：主导安全放松与恢复，表现为心率回落（HR $\downarrow$）、由呼吸性窦性心律不齐主导的逐拍波动增强（HRV / RMSSD $\uparrow$）。
+\end{enumerate}
+
+\begin{conceptbox}[VR 心电管线的三大工程刚性约束]
+\begin{enumerate}
+  \item \textbf{腕部双侧 Lead I 导联与运动伪影防护}：相比繁琐的临床 12 导联，HCI 场景常在左右前臂或躯干布置轻量化导联；但手柄挥动与腕部肌肉收缩直接改变电极接触阻抗并混入百倍于心电幅度的瞬态肌电尖峰。因此必须采取“坐姿交互 + 肘部支撑 + 射线点击替代大幅挥臂”，并在特征端部署严格\textbf{质量门禁（Quality Gate）}剔除削顶、基线漂移与双重/漏检伪迹，优先在低运动静止窗内提取特征。
+  \item \textbf{慢节奏控制而非“逐搏跳变”}：HRV 与自主神经状态转移在时间上本质缓慢（数十秒级生理滞后）。工程管线推荐在 250--500 Hz 下采集原始 ECG，借 \texttt{NeuroKit2} 等生态完成滤波与 R 峰检出后，采用 \textbf{30 秒滑动窗口}以 1 Hz 广播特征，并将 Unity 自适应状态决策步长放宽至每 \textbf{5--10 秒}更新一次并配合\textbf{迟滞阈值（Hysteresis）}防止边界反复抖动。
+  \item \textbf{分级响应原则}：除暴露疗法、冥想呼吸生物反馈、认知心流调节、高压抗压接种（Stress Inoculation）与 VR 健身动态配速外，短时 HRV 中低频比值（LF/HF）偏转还可用于 \textbf{VR 晕动症（Cybersickness）早期预警}，在受试者主观恶化前主动收窄外周视野或降低转角速率。
+\end{enumerate}
+\end{conceptbox}
+
+\section{便携式脑电（Wearable EEG）神经机制与伪影抑制 / Wearable EEG Mechanics}
+
+与映射外周自主神经的 ECG 互补，\textbf{脑电图（EEG）}直接捕捉大脑皮层锥体神经元突触后电位同步总和产生的微伏级（$\mu\text{V}$）场电位波动。相比需要繁琐涂抹导电膏的临床 64/128 导湿电极帽，适用于 VR 的便携设备普遍采用集成在头显前额面垫或耳后固定带的\textbf{干电极}（4--16 导），显著降低佩戴门槛的同时也对信号处理提出更苛刻要求。
+
+\subsection{经典节律频段与神经认知指数 / Canonical Frequency Bands \& Composite Indices}
+
+时域 EEG 波形均值为零且直观难以解读，通常经傅里叶/Welch 频谱变换后提取五大频带功率与复合心理指标：
+\begin{itemize}
+  \item \textbf{$\delta$ 波（0.5--4 Hz）}：深度睡眠与极端昏沉状态主导（清醒交互中低频强爆发常提示电极松脱或眼动/头显晃动伪影）；
+  \item \textbf{$\theta$ 波（4--8 Hz）}：特别是额叶中线 $\theta$ 节律（Fm$\theta$），与工作记忆保持、心智努力和专注加工正相关；
+  \item \textbf{$\alpha$ 波（8--13 Hz）}：顶枕叶空闲抑制节律。闭眼放松或走神时功率飙升；一旦投入信息处理与视觉警觉，立即出现典型的 \textbf{$\alpha$ 抑制（Alpha Desynchronization）}；
+  \item \textbf{$\beta$ 波（13--30 Hz）与 $\gamma$ 波（$>$30 Hz）}：前者对应活跃认知、警觉计算与紧张唤醒，后者关联高阶特征整合，但在穿戴场景中极易受面颊咀嚼肌与颈肌肌电信号掩盖。
+  \item \textbf{三大复合自适应指标}：
+    \begin{enumerate}
+      \item \textbf{认知负荷指数（Cognitive Workload）}：常用比值 $\theta / \alpha$ 或 $\theta / \beta$；任务愈复杂，额叶 $\theta$ 攀升而顶枕 $\alpha$ 衰减；
+      \item \textbf{警觉与疲劳指数（Fatigue Index）}：常用 $(\theta + \alpha) / \beta$ 追踪长时间任务中中枢认知疲乏积累；
+      \item \textbf{额叶 Alpha 不对称性（Frontal Alpha Asymmetry, FAA）}：$\log(\alpha_{\text{右}}) - \log(\alpha_{\text{左}})$ 刻画情绪趋向——左额相对激活对应积极/接近动机（Approach），右额相对激活指示焦虑/回避动机（Withdrawal），能在主观回避爆发前提供前置预警。
+    \end{enumerate}
+\end{itemize}
+
+\subsection{头显机械干涉、伪影对策与典型应用 / VR Artifacts \& Applications}
+
+VR 头显头带与面部泡棉恰好压迫 Fp1/Fp2（前额）与 O1/O2（枕区），且佩戴者眨眼、扫视（EOG）、咬紧牙关与面部表情（EMG）产生达数百微伏的干扰，瞬间淹没数十微伏皮层信号。工程上除在特征管线引入实时独立成分分析（ICA）、小波去噪或限定低头动静止窗外，\textbf{绝对禁止根据单一频段阈值做出剧烈场景跳变}。在合规质量门控保护下，Wearable EEG 已应用于空间 N-back 工作记忆自适应梯级、结合眼动与 $\alpha$/$\beta$ 比率的防走神减噪引导、疲劳强制休整切换（Rest Mode）、任务切换 ERP 延迟调控，以及主被动混合脑机接口游戏（主动注视不同频闪标签诱发枕叶 SSVEP 实现“免手柄意念选单”）。
+
+\section{ECG 与 Wearable EEG 系统级对比分工 / System Division: ECG vs.\ Wearable EEG}
+
+表~\ref{tab:ecg-vs-eeg} 总结了两类信号在生物自适应 VR 中的物理特性边界与协同分工策略：宏节奏稳态保护仰赖相对稳定的自主神经 ECG，而瞬时微认知调控则由高时间分辨率的 EEG 补足。
+
+\begin{longtblr}[
+  caption = {ECG（心电/HRV）与便携 EEG 在生物自适应 VR 中的系统特征对比 / ECG vs.\ Wearable EEG in Adaptive VR},
+  label = {tab:ecg-vs-eeg}
+]{
+  colspec = {Q[l,2.4cm] Q[l,5.9cm] Q[l,6.4cm]},
+  hlines, vlines
+}
+比较维度 & ECG（心电 / HRV） & Wearable EEG（便携脑电） \\
+关联神经通路 & 外周自主神经系统（ANS：交感 SNS / 副交感 PNS） & 中枢神经系统（CNS：大脑皮层神经元突触后电位） \\
+核心表征心理构念 & 整体生理唤醒度（Arousal）、放松恢复趋势、应激反应 & 瞬时认知负荷（Workload）、专注度、脑力疲劳、情绪趋避（FAA） \\
+响应时间尺度 & 物理滞后较显著，通常以 30 秒级滑动窗口平滑估计 & 毫秒级高时间分辨率，通常采用 2--5 秒窗口追踪认知切换 \\
+VR 伪影主导源 & 腕部摆动与抓握改变导联接触阻抗、市电工频谐波混叠 & 极敏感：头显机械压迫、头动惯性低频漂移、眨眼 EOG 与咬肌 EMG \\
+典型自适应角色 & \textbf{宏观环境与节奏调控}（风暴平息、暴露熔断、呼吸配速引导） & \textbf{微观任务难度适配}（干扰物密集度、线索淡出速度、走神纠偏） \\
+\end{longtblr}

@@ -1,0 +1,95 @@
+\chapter{软硬件系统集成：树莓派、PiEEG 与 LSL4Unity 实时管线 / Hardware-Software Integration: Raspberry Pi, PiEEG \& LSL4Unity}
+\chaptermark{树莓派、PiEEG 与 LSL4Unity 管线}
+\label{chap:lsl-pi}
+
+构建一套在真实实验室甚至家庭桌面稳定运行的生物自适应 VR 系统，绝非在 Unity 中直接调用串口读取数据那般简单。不仅面临采集端电气安全隔离的底线要求，还必须跨越“250--500 Hz 传感器采集与 72--120 Hz 头显渲染不同频且异步”以及“多模态毫秒级同步录制”两大系统工程挑战\cite{kothe2025lsl}。
+
+\section{分布式系统拓扑与“模拟器先行”策略 / Distributed Topology \& Simulator-First Principle}
+
+课程确立了清晰且健壮的\textbf{三节点解耦 PC VR 基线架构}（见图~\ref{fig:avr-lsl-topology}），而非盲目将所有信号处理和插件硬塞入 Android 一体机端：
+\begin{enumerate}
+  \item \textbf{采集节点（Raspberry Pi + PiEEG）}：纯粹负责模数转换、硬件引脚采集与本地轻量预处理，随后通过无线局域网经由 LSL（Lab Streaming Layer）广播原始生物电数据流，彻底避免渲染与繁重计算污染采集实时性；
+  \item \textbf{核心处理与渲染节点（Windows PC）}：并行承载 Python 信号特征提取后台、Unity 6 VR 引擎（通过 \texttt{LSL4Unity} 订阅状态），以及独立旁路的 \texttt{LabRecorder}；借助 LSL 的统一时钟偏移校正协议（\texttt{local\_clock}），单个硬件或特征输出流（Outlet）可被 Unity 与记录仪无冲突地同时订阅，完整生成带精准对齐时间戳的多模态 \texttt{.xdf} 实验档案；
+  \item \textbf{无线沉浸显示节点（Meta Quest 3）}：通过 Air Link 或 Virtual Desktop 无线串流 PC VR 画面并独立负责头部六自由度追踪，从根本上绕开 Android 原生原生动态库交叉编译及便携端算力匮乏困境。
+\end{enumerate}
+
+\textbf{模拟器到引擎（Simulator-to-Unity）渐进验证原则}：在佩戴任何真实电极或连接树莓派之前，必须先利用 Python 合成数据模拟器验证数据流发现、元数据契约解析、Unity 内部渲染响应以及\textbf{诚实失效状态（Honest Failure State）}：当主动停止发送端时，Unity 不得沿用陈旧数据假装正常工作或暗中切回仿真源，而应立即在界面展示清晰明确的断连/冻结警示。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.55cm and 0.95cm,
+    zone/.style={draw=MethodColor, fill=MethodColor!5!white, rounded corners=3pt, text width=3.1cm, minimum height=1.1cm, align=center, font=\footnotesize},
+    pc/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=3.2cm, minimum height=1.0cm, align=center, font=\footnotesize},
+    vr/.style={draw=AccentColor, fill=AccentColor!6!white, rounded corners=3pt, text width=3.0cm, minimum height=1.0cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick, PrimaryColor},
+    wifi/.style={-{Stealth[length=2.1mm]}, thick, dashed, MethodColor}
+  ]
+    % Left: Battery-isolated Pi Zone
+    \node[zone] (pi) {\textbf{电池隔离采集端}\\树莓派 + PiEEG-16\\5 V 移动电源（禁止连市电）};
+    \node[zone, below=0.6cm of pi] (resp) {\textbf{物理事件硬件（可选）}\\GPIO 红/蓝响应盒\\发布精确按键 LSL Marker};
+
+    % Middle: Windows PC
+    \node[pc, right=1.35cm of pi] (py) {\textbf{Python 特征服务端}\\滤波、质量门禁与特征提取\\发布 \texttt{BioState} 流};
+    \node[pc, below=0.75cm of py] (rec) {\textbf{LabRecorder 旁路录制}\\并行订阅全量原始/特征/标记流\\统一时钟对齐写入 \texttt{.xdf}};
+
+    % Right: Unity & Quest 3
+    \node[vr, right=1.45cm of py] (unity) {\textbf{Unity 后台工作线程}\\非阻塞 \texttt{pull\_chunk} $\to$ 有界队列\\丢弃溢出旧块防积压};
+    \node[vr, below=0.75cm of unity] (main) {\textbf{Unity 主线程渲染}\\消费不可变快照 + 龄期校验\\Quest 3 Air Link 推流};
+
+    \draw[wifi] (pi) -- node[above, align=center, font=\scriptsize]{Wi-Fi\\LSL} (py);
+    \draw[wifi] (pi.south east) -- (rec.north west);
+    \draw[wifi] (resp) -- (rec);
+    \draw[arr] (py) -- node[above, align=center, font=\scriptsize]{1 Hz\\特征} (unity);
+    \draw[arr] (py) -- (rec);
+    \draw[arr] (unity) -- node[right, font=\scriptsize]{快照} (main);
+    \draw[arr] (main.west) -- node[above, font=\scriptsize]{Markers} (rec.east);
+  \end{tikzpicture}
+  \caption{生物自适应 VR 电气隔离与多节点 LSL 无阻塞实时管线架构 / Electrically Isolated Pi-to-LSL4Unity Pipeline}
+  \label{fig:avr-lsl-topology}
+\end{figure}
+
+\section{电气安全隔离与 PiEEG-16 硬件集成 / Safety Isolation \& PiEEG Hardware}
+
+\begin{insightbox}[人体连接硬件的不可逾越安全边界（Safety Boundary）]
+任何与人体表电极物理相连的传感设备（树莓派 + PiEEG-16 扩展板）\textbf{必须严格全程由纯 5V 独立移动电源电池供电}，彻底切断与市电插座、墙电适配器以及连接在台式机/显示器上的 USB 或 HDMI 线缆的所有金属电气通路，数据仅经无线 Wi-Fi 传输。严禁边充电边实验！开机组装时须先断电对齐 40-pin GPIO 排针、拍照记录版本与丝印标识，按规范完成引线防拉脱固定（Strain Relief）；针对耳后脑电导联（如 \texttt{BE\_L1/L2}, \texttt{BE\_R1/R2}, \texttt{REF}, \texttt{BIAS}）及腕部心电，须在实机测试通过安全审查门禁（Live Gate）后方可上人佩戴。
+\end{insightbox}
+
+在软件生态上，树莓派采集环节常扩展三类实用研发基础设施：基于浏览器 WebSocket 的硬件通道实时波形诊断面板；支持高保真离线回放的 CSV $\to$ LSL 流回放器（使得无需反复找受试者重测电极即可严格复现排错）；以及利用独立 GPIO 按键生成的毫秒级硬件响应盒标记，消除普通 USB 键盘轮询带来的数十毫秒时间抖动。
+
+\section{LSL4Unity 并发机制与开源参考范式 / LSL4Unity Concurrency}
+
+在 Unity 6 中通过 Package Manager 锁定 Git 仓库版本（\texttt{manifest.json} 与 \texttt{packages-lock.json}）集成 \texttt{com.labstreaminglayer.lsl4unity} 时，必须严守线程隔离与状态所有权边界：
+
+\begin{enumerate}
+  \item \textbf{严禁依赖“任意首个流”}：在多人协同的实验室网络里，存在多台主机同时广播同名类型流。\texttt{Resolve} 阶段必须严格按精确的 \texttt{name}、\texttt{type} 与 \texttt{source\_id} 匹配目标流，并在 \texttt{Open} 时启用内建时钟同步与去抖动选项（\texttt{proc\_clocksync}）。
+  \item \textbf{让 LSL 彻底离开渲染主路径（Keep LSL Off the Render Path）}：后台工作线程以非阻塞 \texttt{pull\_chunk} 持续拉取传感器采样并写入固定容量（如 100 块）的\textbf{有界队列（Bounded Queue）}；当传感器采样率超过 VR 帧率或发生网络瞬时抖动导致队列满溢时，策略必须为主动\textbf{丢弃最旧数据包（Drop Oldest）}——否则积压延迟会如滚雪球般持续扩大至数秒！同时绝不允许在工作线程访问任何 Unity 引擎对象。
+  \item \textbf{不可变快照、新鲜度门禁与职责隔离}：Unity 主线程仅在每帧 \texttt{Update()} 从队列提取最新不可变状态快照（含数值 \texttt{value}、有效性标志 \texttt{valid} 及数据包龄期 \texttt{age}）。若发现数据龄期超限（如 $> 500\text{ ms}$）或标志无效，立即切入中立安全保持状态并向日志吐出真实原因。\texttt{LSLReceiver} 只管理连接与状态发布，\texttt{TaskController} 只依据清洗后的特征（\emph{Features, not a diagnosis}）推进交互，二者职责物理隔离。
+\end{enumerate}
+
+表~\ref{tab:avr-oss-paradigms} 归纳了课程参照的四类典型开源 LSL + VR 工程范式，可按目标场景灵活组合裁剪。
+
+\begin{longtblr}[
+  caption = {LSL + Unity 四大参考开源架构范式对比 / Reference Open-Source Paradigms},
+  label = {tab:avr-oss-paradigms}
+]{
+  colspec = {Q[l,2.8cm] Q[l,4.8cm] Q[l,7.1cm]},
+  hlines, vlines
+}
+代表范式 & 核心数据流向 & 典型工程定位与借鉴价值 \\
+BCI Essentials & Unity $\xleftrightarrow{\text{Markers / Predictions}}$ Python 解码器 & 经典双向闭环架构：Unity 发送刺激时间标记，外部 Python 模型即时返回预测标签控制分支 \\
+Guiding Light (VR-EMG) & 肌电传感 $\to$ 阈值事件动作映射 & 演示肌肉电激活驱动拳击/触发技能时的去抖动阈值与冷却窗口管理 \\
+\texttt{VR\_LSL} & 头显追踪（Gaze/按键） $\to$ LSL Outlet & 将 VR 设备自身作为多模态数据源，输出与生理电毫秒级对齐的眼动注视和控制器事件流 \\
+Excite-O-Meter & HR/RR 实时监护面板 + 掉线告警 & 面向开发者的可视化诊断覆盖层标杆：内嵌信号丢失警示、会话事件书签与诊断日志 \\
+\end{longtblr}
+
+\section{结构化故障排查与阶段验收门禁 / Structured Diagnosis \& Evidence Gates}
+
+面对软硬件链路偶发失常，遵循\textbf{“单一故障 $\to$ 单一假设 $\to$ 单一测试 $\to$ 证据解释”}的四步排错纪律，依托合成测试注入快速定界四大特征症状：
+\begin{itemize}
+  \item \textbf{Normal（正常周期波动）}：采样率与年龄保持稳定，验证全通路畅通；
+  \item \textbf{Flat（恒定水平直线）}：电极脱落、接地不良或模拟前端硬件锁死；
+  \item \textbf{Growing Age（龄期线性递增）}：后台队列发生阻塞未丢弃旧块，或网口/进程发送停滞而缓存未清除；
+  \item \textbf{Missing（包完全丢失）}：发送进程退出或 Wi-Fi 断联，系统应干净利落地展示 \texttt{DISCONNECTED} 状态且不阻塞头显流畅渲染。
+\end{itemize}
+阶段整合验收通过四重门禁递进闭环：\textbf{Gate A（本地接收链路）}确认无真机环境下元数据与包计数核对无误；\textbf{Gate B（诚实状态显示）}确认断流异常能准确进入安全暂停并具备优雅恢复；\textbf{Gate C（全闭环 PC VR 录制）}在头显端完整跑通任务且所有事件 Markers 严格对齐记录于 \texttt{.xdf}；最后通过电气隔离审查方能解锁 \textbf{Live Gate} 上人实测。

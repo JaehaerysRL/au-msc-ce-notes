@@ -1,0 +1,74 @@
+\chapter{生物自适应虚拟现实概论与用例设计 / Bioadaptive VR Foundations \& Use Cases}
+\chaptermark{生物自适应 VR 与用例设计}
+\label{chap:avr-usecases}
+
+传统虚拟现实（VR）交互主要依赖手柄按键、视线凝视或身体位移等\textbf{显式（Explicit）}控制信号，虚拟世界对使用者实时的内在情绪唤醒、认知负荷或精神疲劳毫无感知。高级虚拟现实（Advanced Virtual Reality）围绕\textbf{生物自适应虚拟现实（Bioadaptive VR）}展开，打通“穿戴式生理传感（ECG/HRV、Wearable EEG）$\to$ 同步流式总线（Lab Streaming Layer, LSL）$\to$ 轻量化特征推理与门控策略 $\to$ Quest 3 沉浸交互 $\to$ 严谨人机交互（HCI）受试者研究”的完整科研与工程闭环。
+
+\section{课程定位与双向自适应闭环本质 / Course Scope \& Closed-Loop Nature}
+
+\begin{itemize}
+  \item \textbf{跨学科体系定位}：生物自适应 VR 融合计算机图形学与 XR 交互、嵌入式生物信号采集、可解释轻量化人工智能与实证人因工程（HCI）。工程推进按两阶段连续演化：第一阶段聚焦单向与双向数据管线打通（传感器 $\to$ LSL $\to$ Unity），第二阶段引入状态控制律与严格对照的用户实证评估。
+  \item \textbf{直觉交互范式}：例如在恐惧脱敏或沉浸交互原型中，利用心率/心率变异性实时调制虚拟环境的节奏或实体距离——当用户处于低唤醒、平稳状态时引导线索温和推进，而当检测到生理应激骤升时暂缓刺激或退回安全缓冲区。
+  \item \textbf{核心边界认知}：在交互式 XR 系统中，生理特征仅作为对体验节奏进行有界调节的\textbf{梯度证据（Graded Evidence）}，绝不能充当临床医学诊断依据。
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.75cm and 1.35cm,
+    blk/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=3.1cm, minimum height=0.95cm, align=center, font=\footnotesize},
+    gate/.style={draw=MethodColor, fill=MethodColor!6!white, rounded corners=3pt, text width=3.1cm, minimum height=0.95cm, align=center, font=\footnotesize},
+    vr/.style={draw=AccentColor, fill=AccentColor!6!white, rounded corners=3pt, text width=3.2cm, minimum height=0.95cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.2mm]}, thick, PrimaryColor},
+    fb/.style={-{Stealth[length=2.2mm]}, thick, dashed, InsightColor}
+  ]
+    \node[blk] (subj) {\textbf{人类受试者}\\佩戴生物电极与 VR 头显\\产生生理与行为响应};
+    \node[gate, right=of subj] (dsp) {\textbf{采集、质量门禁与特征}\\电池隔离采集 + 滤波去噪\\滑窗提取有界特征向量};
+    \node[vr, right=of dsp] (ctrl) {\textbf{有界自适应控制律}\\仅调节单一受控参数 $Q$\\含迟滞、速率上限与拒判保持};
+    \node[vr, below=0.85cm of ctrl] (scene) {\textbf{VR 沉浸场景渲染}\\环境视听、任务难度或\\伴随角色状态同步响应};
+    \node[blk, below=0.85cm of subj] (beh) {\textbf{双向体验与主观反应}\\用户感知反馈并情绪改变\\同步记录动作与事件标记};
+
+    \draw[arr] (subj) -- node[above, align=center, font=\scriptsize]{LSL\\原始流} (dsp);
+    \draw[arr] (dsp) -- node[above, align=center, font=\scriptsize]{特征 +\\质量标志} (ctrl);
+    \draw[arr] (ctrl) -- node[right, font=\scriptsize]{单一参数驱动} (scene);
+    \draw[fb] (scene) -- node[below, font=\scriptsize]{感官反馈重塑生理唤醒（双向闭环）} (beh);
+    \draw[fb] (beh) -- (subj);
+  \end{tikzpicture}
+  \caption{生物自适应 VR 双向闭环控制架构与反馈耦合机制 / Bidirectional Closed-Loop Architecture in Bioadaptive VR}
+  \label{fig:avr-closed-loop}
+\end{figure}
+
+如图~\ref{fig:avr-closed-loop} 所示，生物自适应 VR 构成一个\textbf{人类神经生理与虚拟环境耦合的双向闭环}：虚拟场景的变化不仅由生理特征驱动，更会反过来直接重塑使用者的主观情绪与自主神经唤醒，使其反应本身再度成为下一轮传感器输入的一部分。
+
+\section{生物自适应 VR 核心用例谱系 / Bioadaptive VR Use-Case Taxonomy}
+
+围绕 Meta Quest 3 平台的物理边界与交互特性，生物自适应应用按临床心理干预、认知功能训练与感觉运动技能三大维度系统分类（汇总于表~\ref{tab:avr-usecases}）。此外，在面向特定场景的拓展设计中，还可将真实人脸渲染融入公众演讲焦虑脱敏以强化情绪诱发，利用眼动凝视与脑电联动判别“真专注 vs.\ 走神”，基于个体反应分布自适应标定停止信号（Stop Cue）间隔，或将体感休闲互动与节律记忆结合构成复合双重任务。
+
+\begin{longtblr}[
+  caption = {Meta Quest 3 生物自适应 VR 核心用例分类与生理调控锚点 / Bioadaptive VR Use-Case Taxonomy},
+  label = {tab:avr-usecases}
+]{
+  colspec = {Q[l,2.4cm] Q[l,2.9cm] Q[l,3.6cm] Q[l,5.8cm]},
+  hlines, vlines
+}
+大类领域 & 具体用例 & 生理与行为信号锚点（Hook） & 沉浸自适应机制与安全边界 \\
+心理与情绪调控 & 分级暴露疗法 & HR/HRV 唤醒度 + 主观疼痛/恐惧评分 & 在临床治疗师预设恐惧阶梯与安全阈值内平滑调节刺激强度，保留手动瞬时覆盖与暂停 \\
+心理与情绪调控 & 压力调节与呼吸冥想 & ECG/PPG 心率、HRV 相干性、呼吸节律 & 自然风雪、海滩或森林随平静度渐进放晴与赋亮，避免将其变成“压迫达标”的绩效任务 \\
+认知功能训练 & 空间工作记忆（Room-Scale N-back） & EEG 工作负荷 + HRV 唤醒度 & 在三维空间记忆物体序列；负载过重且准确率下滑时延缓升阶，过低时扩展空间维度 \\
+认知功能训练 & 持续注意力训练 & EEG 注意力指数 + 反应时稳定性 & 注意力涣散时削减背景视觉杂乱度（Visual Clutter）；稳定专注后渐进引入动态干扰物 \\
+认知功能训练 & 抑制控制与任务切换 & ECG 应激反应、EEG 负载、切换代价 & 在 Go/No-Go 与多维规则（颜色/形状/位置）切换间自适应微调停止提示窗与规则切换速率 \\
+认知功能训练 & 前瞻记忆、规划与元认知 & 任务表现趋势、自信度报告、负荷估计 & 在日常取药/跑腿或积木拼图任务中自适应淡出提示线索，并对比主观自信与客观生理状态 \\
+感觉运动与技能 & 双重任务与视听反应 & HRV 唤醒度、反应时分布 & 将平衡站立等躯体动作与符号记忆复合，根据唤醒与误差率动态调整目标刷新速率 \\
+感觉运动与技能 & 疲劳感知与社交认知 & EEG 疲劳指数、反应方差、认知负荷 & 识别脑力疲劳后切换低负荷强化或强制休息块；在虚拟化身对话中动态提供社交情绪线索 \\
+感觉运动与技能 & 驾驶危险预知与抗干扰 & 认知负荷、车道偏离与反应时 & 动态调控行人/急刹交通流密度与次要分心刺激，仅限安全辅助仿真模拟 \\
+\end{longtblr}
+
+\section{工程与设计黄金准则 / Golden Design \& Signal Processing Principles}
+
+为一个可用且经得起科学审查的生物自适应 VR 原型划定四项刚性准则，贯穿后续所有开发与测试周期：
+\begin{enumerate}
+  \item \textbf{可测量且严格有界（Measurable \& Bounded）}：任何适应行为必须首先锚定明确可观测的行为绩效指标（准确率、反应时、路径错误、提示使用率或任务完成率）；生理信号在系统中\textbf{只允许驱动唯一一个具备明确上下限的有界控制参数}，且须同任务表现与信号质量门控联合决策，严禁将原始生理数值直连复杂多维游戏状态。
+  \item \textbf{安全且受人控（Safe \& Human-Controlled）}：涉及情绪诱发与高压力的场景必须配置实验员/治疗师瞬时手动覆盖（Manual Override）、降级回退方案（Fallback）以及一键紧急中止按钮。
+  \item \textbf{可复现与对比路径（Safe Replayable Demo Path）}：系统必须在架构原语层面就内置无生理闭环的“固定基线模式”、开启自适应的“闭环模式”、用于离线调试与对照验证的“日志回放（Replay）模式”以及显式的“信号断连失效模式（Failure Mode）”。
+  \item \textbf{信号处理四级流水线}：任何原始穿戴采集通道进入控制逻辑前，必须严格历经\textbf{噪声与伪影剔除（Noise \& Artifact Rejection）$\to$ 频带滤波（Filtering）$\to$ 滑动窗口平滑（Smoothing）$\to$ 有界特征计算（Feature Processing）}四重关卡。
+\end{enumerate}

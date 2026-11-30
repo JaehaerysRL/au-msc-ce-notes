@@ -1,0 +1,53 @@
+\chapter{生物自适应 VR 中的轻量级 AI 与特征契约 / Lightweight AI \& Feature Contracts}
+\chaptermark{轻量级 AI 与特征契约}
+\label{chap:lightweight-ai}
+
+在学术演示之外的真实交互场景中，将庞大的端到端深度学习模型直接接入实时头显闭环往往适得其反——训练样本有限导致严重跨人过拟合、推理延迟抖动且出现异常时完全无法解释究竟是电极伪影还是真实情绪拐点引发了状态突变。本课程核心推崇的设计哲学高度凝练：\textbf{小模型、明确的数据契约、唯一受控的 VR 适应变化（A small model, a clear contract, one controlled VR change）}。
+
+\section{特征工程与跨环境特征契约（Feature Contract） / Feature Engineering \& Schema Contracts}
+
+许多自适应系统之所以离线验证准确率极高而一上线实测彻底失效，根本症结并非算法能力不足，而是离线训练管线与在线实时服务在滑窗长度、单位缩放、滤波次序或基线归一化口径上产生了悄无声息的分歧。
+\begin{itemize}
+  \item \textbf{代码同源与版本化契约}：必须通过单一共享 Python 特征模块同时服务于离线训练脚本与在线推理微服务，并伴随显式的版本化契约文件（如 \texttt{schema.json}），锁定每个特征列的精确名称、数组排序、物理单位、滑窗长度与基线锚定方法。
+  \item \textbf{异构时间窗向统一控制心率对齐}：EEG 认知负荷特征常取 \textbf{4 秒}高频窗口提取频段 FFT/Welch 功率（正负电位均值几乎为零，必须转为平方平均功率衡量能量）；而心率相对基线偏移 $\Delta\mathrm{HR}$ 或 RMSSD 需 \textbf{30 秒}窗口才能平滑掉呼吸波动。工程上按固定更新步长（如 \textbf{1 Hz}）输出一行对齐当前时刻的特征摘要向量——虽然每隔 1 秒刷新一次决策，但其统计量横跨各自对应的生理时间尺度。
+  \item \textbf{信号质量优先于特征堆砌}：在可穿戴心电与耳后脑电中，提升基础 R 峰检测或去工频干扰的准确率所带来的增益，远远胜过在脏数据之上叠加几十个高阶非线性统计学特征。
+\end{itemize}
+
+\section{轻量模型选型与多模态融合原则 / Lightweight Models \& Fusion}
+
+生物自适应系统应当优先选取低计算开销、低参数方差、高可解释性且易于审计阈值的模型家族（汇总于表~\ref{tab:avr-lightweight-models}）。若同时引入 EEG 与 ECG 双模态，可采用\textbf{早期融合（Early Fusion）}在特征层拼接标准化向量，或采用\textbf{晚期融合（Late Fusion）}分别推理得分再在决策层加权投票；但必须严格遵守\textbf{模态必要性准则}——只有在跨受试者对照实验中明确证实在主模态之上产生了实质性准确率与鲁棒性净增益时，方才保留第二模态，切忌盲目叠加传感器导致穿戴负担与伪影源翻倍。
+
+\begin{longtblr}[
+  caption = {生物自适应 VR 轻量级推理与控制模型选型矩阵 / Lightweight Model Selection Matrix},
+  label = {tab:avr-lightweight-models}
+]{
+  colspec = {Q[l,2.8cm] Q[l,4.6cm] Q[l,7.3cm]},
+  hlines, vlines
+}
+模型/策略类别 & 决策数学形式 & 工程优势与核心适用条件 \\
+规则系统与迟滞阈值（首选基线） & 显式状态机 + 上下进入/退出迟滞门限与驻留时间约束 & 可解释性 100\%，无训练过拟合风险，配合明确质量门控可直接应对大多数平滑状态调节 \\
+逻辑斯谛回归（Logistic Regression） & 标准化特征线性加权 $\sigma(\mathbf{w}^\top \mathbf{x} + b)$ 输出后验概率 & 决策边界平滑可查权重正负贡献，自带概率校准属性，方便设定置信度拒判区间 \\
+小型随机森林（Small Random Forest） & 浅层有限数量决策树并行集成投票并平均类概率 & 能捕获特征间适度非线性阈值交互，计算极其轻量且不易受个别离群特征尺度剧变破坏 \\
+K 近邻等局部非参数模型 & 基于历史标准特征向量度量近邻标签占比 & 适合作为个体快速自校准原型基准，但受维数增加与在线样本库管理限制较少用于产品化 \\
+\end{longtblr}
+
+\section{无泄漏分组评估、双独立门控与模型交付规范 / Leak-Free Evaluation, Dual Gating \& Bundling}
+
+\subsection{严防重叠滑窗泄漏与按组评估 / Preventing Overlapping-Window Leakage}
+
+生物时间序列常采用步进为 1 秒、窗长为 4--30 秒的高度重叠滑动窗口切分样本。\textbf{致命评估谬误}是将所有窗口混杂后执行常规随机分层划分（Random Split）：相邻仅差 1 秒的两个窗口共有超过 90\% 的相同原始采样点，训练集与测试集近乎镜像复制，导致虚假的 99\%+ 测试准确率。规范要求如下：
+\begin{enumerate}
+  \item \textbf{标签对齐任务块}：训练监督标签必须严格源自客观记录的任务事件块（如“高负荷试次 vs.\ 低负荷试次”），信号伪影或丢失区间只能用作门控过滤规则，切勿混当预测分类目标；
+  \item \textbf{按受试者/会话分组切分（\texttt{GroupShuffleSplit}）}：同一名受试者或同一次实验会话的全体样本只允许完整落入训练集或测试集其中之一，最终按受试者或独立会话粒度分别汇总指标（推荐报告对失衡不敏感的 \textbf{Balanced Accuracy} 与各别类别召回率），而非基于庞大的重叠窗口数统计虚假显著性。
+\end{enumerate}
+
+\subsection{双独立门控、主动拒判与可复用交付包 / Dual Gating, Abstention \& Model Bundle}
+
+在轻量 AI 模型推理结果被送往 Unity 驱动虚拟世界调整前，必须串行通过两道相互独立的安全闸门：
+\begin{itemize}
+  \item \textbf{闸门一：信号质量检查（Signal Quality Gate）}：校验当前窗口有效采样率、R 峰数量或信噪比是否达标；
+  \item \textbf{闸门二：模型置信度检查（Confidence Gate）}：检验分类后验概率是否明显远离 $0.5$ 模糊边界（或各独立估算器分歧是否在可容忍带宽内）。
+\end{itemize}
+一旦任何一道闸门未能通过，控制器应主动执行\textbf{拒判保持（Abstention / Safe Hold）}——冻结当前 VR 状态不变并在\textbf{受控试验边界（Trial Boundaries）}等待下一个干净窗口，坚决杜绝将传感器失灵伪装成模型决策。
+
+交付阶段，可部署的模型必须封装为自包含目录（Model Bundle）：包含序列化权重与同配特征缩放器（\texttt{model.joblib}）、特征契约（\texttt{schema.json}）、类别映射表（\texttt{classes.json}）、涵盖适用极限的评测报告（\texttt{evaluation.json}）、锁死所有依赖版本号的 \texttt{requirements-lock.txt} 以及固定输入输出的端到端测试夹具（\texttt{fixtures/}）。同时，若尝试复用开源预训练模型权重，必须前置审查电极拓扑、采样率、数据分布与开源许可证的物理合法性——例如头皮全脑帽（Scalp EEG）训练的分类器权重绝不可未经验证地直接迁移至耳后四通道电极数据上运行。

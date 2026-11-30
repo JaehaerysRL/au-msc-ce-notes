@@ -1,0 +1,129 @@
+\chapter{课程大作业深度复盘：Calm Beats Storm（心定雪停）生物自适应 VR 系统 / Capstone Case Study: Calm Beats Storm}
+\chaptermark{大作业复盘：Calm Beats Storm}
+\label{chap:capstone-cbs}
+
+本章系统复盘本学期端到端设计、构建并经受真实受试者检验的生物自适应 VR 课程项目——\textbf{Calm Beats Storm（心定雪停）}。不同于展示平滑理想曲线的传统演示，本项目从首日起即坚持撰写完整决策日志（共 54 条架构决策记录）与诚实失效机制，其演进历程生动揭示了“纯离线仿真”迈向“真实人体与实时心电闭环”时必然遭遇的物理、控制论与人因冲突。
+
+\section{项目理念与“单一受控参数”架构设计 / Concept \& Single-Bottleneck Architecture}
+
+\textbf{核心体验与叙事弧线}：传统放松类 VR 往往只提供静态海滩或森林，而传统生物反馈工具又直接向用户暴露心率数字或进度条，将放松异化为制造焦虑的“绩效任务”。Calm Beats Storm 取二者之长，构建了一段坐姿 Meta Quest 3 情绪协同调节（Emotional Co-Regulation）微叙事——“你的心静下来，风暴就停了”：
+\begin{enumerate}
+  \item \textbf{晴天雪原前奏（Outdoor Prelude，隐式个人基线采集）}：在开阔晴朗的雪原中，一只身着连帽小服的企鹅同伴向用户问好、赠送小铃铛并引导轻松的投喂与自由轻触互动。这一轻松前奏同时悄然承担\textbf{个人静息心率基线标定}职责，免去了生硬的“请静坐不动 3 分钟”临床仪式感；
+  \item \textbf{黑场转入暴雪冰洞（Adaptive Phase P2，最长 3 分钟）}：乌云聚拢后经无眩晕黑场切入暴风雪夜的冰洞。洞内企鹅因雷鸣风雪而畏缩不安，此时生理自适应闭环接管场景演进；
+  \item \textbf{极光落幕（Resolution Ramp）}：无论适应阶段何时达标或触及 3 分钟时限，舒适度均以受控速率平滑升至满值，暴雪散去、蜡烛亮起、极光现身洞口，企鹅安然入睡。全部交互仅需单手控制器扳机轻点，减少大幅手臂摆动对心电的污染。
+\end{enumerate}
+
+\textbf{全场最具价值的架构约束——单一有界瓶颈参数 $Q \in [0.1, 1]$}：整个 VR 场景中的降雪密度、风声、浓雾、雷鸣、提灯光色、色调映射、极光显隐、背景音乐层次以及企鹅行为状态（惊恐 $\to$ 不安 $\to$ 渐稳 $\to$ 平静 $\to$ 安睡）全部作为\textbf{单一标量舒适度 $Q$}（及其确定性派生风暴强度 $S = 0.85(1 - Q)$）的纯函数驱动；与此同时，抚摸、投喂、摇铃等显式手柄互动会被精确记录日志，但\textbf{绝不修改 $Q$}。这一窄瓶颈带来三重决定性工程收益：（1）\textbf{完全可解释与可追溯}：头显中任何异常体验都能直接回溯到 $Q(t)$ 曲线定位根因；（2）\textbf{单点安全护栏}：上下限钳位、最大变化速率与风暴上限只需在一处集中强制执行；（3）\textbf{完美公平的对照实验边界}：自适应条件（C1）由实时心电计算 $Q(t)$，对照组（C2）沿完全相同的合法步长回放一条固定波动曲线，场景视听与交互在两组间实现 100\% 物理同构。
+
+\section{四流 LSL 契约、控制律参数与离线基准验证 / LSL Contract, Control Law \& Offline Validation}
+
+系统采用“树莓派 + PiEEG 电池隔离采集 $\to$ Windows Python 信号管线 $\to$ Unity 6（PC VR + Quest 3）+ LabRecorder 并行录制”拓扑，确立了严格版本化的四条 LSL 流契约：
+\begin{itemize}
+  \item \texttt{CBS\_ECG}：单通道原始心电（兼容合成源、公开数据集回放与真机传感器直连）；
+  \item \texttt{CBS\_BioState}：1.0 Hz 发布的 10 通道特征与诊断向量（包括 \texttt{hr\_bpm}、\texttt{rmssd\_ms}、\texttt{ln\_rmssd}、\texttt{valid\_ratio}、\texttt{sqi}、\texttt{valid\_beats}、\texttt{window\_s}、\texttt{status}、\texttt{hr\_fused\_bpm} 与 \texttt{confidence}）；
+  \item \texttt{CBS\_Beat}：不规则事件流，时间戳严格对齐 R 峰采样时刻而非事后检出时刻；
+  \item \texttt{CBS\_Markers}：跨 Python 与 Unity 统一写入的阶段切换、状态变迁、手柄互动、操作员动作与故障注入事件流。
+\end{itemize}
+
+在真机接入之前，管线借助 PhysioNet 平台\cite{pollard2026physionet}上的三套权威公开心电数据集——\textbf{Fantasia}\cite{iyengar1996fantasia}（标准心跳标注）、\textbf{MIT-BIH NSRDB}（正常窦性心律）、\textbf{MIT-BIH NSTDB}\cite{moody1984nst}（真实电极运动/基线漂移/肌电噪声压力测试）以及包含“应激 $\to$ 冥想”完整弧线的 \textbf{WESAD}\cite{schmidt2018wesad}——完成了系统化的定量基准核验（表~\ref{tab:cbs-benchmarks}）。
+
+\begin{longtblr}[
+  caption = {Calm Beats Storm 信号管线、质量门禁与端到端延迟量化基准 / Offline \& Latency Benchmarks},
+  label = {tab:cbs-benchmarks}
+]{
+  colspec = {Q[l,4.6cm] Q[l,4.8cm] Q[l,5.3cm]},
+  hlines, vlines
+}
+验证项目与测试集 & 度量指标 & 实测结果 \\
+R 峰检测：Fantasia（40 条记录）\cite{iyengar1996fantasia} & 汇总灵敏度 / 阳性预测值（PPV） & \textbf{99.8\% / 99.7\%} \\
+R 峰检测：NSRDB（18 条记录） & 汇总灵敏度 / 阳性预测值（PPV） & \textbf{99.8\% / 87.4\%} \\
+门禁压力测试：NSTDB 基线漂移\cite{moody1984nst} & 18 dB vs.\ 0 dB 通过率（误放行率） & 18 dB: 90.7\% (0.0\%)；0 dB: 0.1\% (0.3\%) \\
+门禁压力测试：NSTDB 电极运动噪声 & 18 dB vs.\ 0 dB 通过率（误放行率） & 18 dB: 98.4\% (0.0\%)；0 dB: 7.8\% (40.5\%) \\
+门禁压力测试：NSTDB 肌电噪声 & 18 dB vs.\ 0 dB 通过率（误放行率） & 18 dB: 98.2\% (0.1\%)；0 dB: 2.2\% (16.0\%) \\
+实时链路延迟：窗尾 $\to$ Unity 主线程 & 中位数 / P95 / 含首包最大值 & \textbf{31 ms / 44 ms} / 675 ms \\
+心跳事件延迟：R 峰 $\to$ \texttt{CBS\_Beat} & 中位数延迟 & 319 ms \\
+闭环阶跃响应：心率突变测试 & 频带状态切换 / $Q$ 斜坡完成时间 & 40 s / 45 s \\
+\end{longtblr}
+
+表~\ref{tab:cbs-params} 与图~\ref{fig:cbs-control-loop} 展示了最终收敛的非对称迟滞控制律与多重安全兜底机制。
+
+\begin{longtblr}[
+  caption = {Calm Beats Storm 最终版控制律与安全护栏关键参数表 / Final Controller \& Safety Parameters},
+  label = {tab:cbs-params}
+]{
+  colspec = {Q[l,4.0cm] Q[l,10.7cm]},
+  hlines, vlines
+}
+参数项 & 最终收敛取值与机制说明 \\
+特征滑窗 / 控制节拍 & 30 s 滑动窗口按 1 Hz 输出；Unity 每 \textbf{5 s} 执行一次控制步进（Tick） \\
+质量门禁条件 & 有效占比 $\ge 0.8$、有效搏动 $\ge 20$、SQI $\ge 0.6$，且两路独立心率估算偏差 $\le 5\text{ bpm}$ \\
+唤醒指数与基线更新 & $A = 0.5\,z_{\mathrm{HR}}$（钳位至 $\pm 3$，$\sigma_{\mathrm{HR}}=5\text{ bpm}$）；基线向放松缓追 $1/120$、向唤醒极缓追 $1/300$ \\
+非对称迟滞状态带 & \textbf{Settled}（进入 $A\le 0.2$，退出 $\ge 0.5$）；\textbf{Activated}（进入 $A\ge 1.0$，退出 $\le 0.5$）；最小驻留 10 s \\
+单步舒适度增量 $\Delta Q$ & Settled $+0.02$、Neutral $+0.01$、Activated $-0.03$；初始 $Q_0=0.15$，前 60 s 风暴期上限 $Q\le 0.35$ \\
+断连、存疑与时间保底 & 无数据先冻结 15 s 再以 $+0.002/\text{s}$ 缓升至 $0.6$；存疑但多估一致时\textbf{只升不降}；P2 第 60--180 s 施加 $0.1 \to 0.5$ 线性缓释下限 \\
+\end{longtblr}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.6cm and 0.75cm,
+    blk/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=2.7cm, minimum height=1.05cm, align=center, font=\footnotesize},
+    safe/.style={draw=MethodColor, fill=MethodColor!6!white, rounded corners=3pt, text width=2.9cm, minimum height=1.05cm, align=center, font=\footnotesize},
+    core/.style={draw=AccentColor, fill=AccentColor!8!white, rounded corners=3pt, text width=2.7cm, minimum height=1.05cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick, PrimaryColor},
+    sarr/.style={-{Stealth[length=2.1mm]}, thick, dashed, MethodColor}
+  ]
+    \node[blk] (ecg) {\textbf{ECG 原始输入}\\真机 / WESAD /\\合成流};
+    \node[safe, right=of ecg] (gate) {\textbf{多估算共识门禁}\\4 路独立 HR 校验\\输出质量与置信度};
+    \node[blk, right=of gate] (base) {\textbf{滚动个人基线}\\前奏/入洞取高值\\计算 $A=0.5\,z_{\mathrm{HR}}$};
+    \node[core, right=of base] (hyst) {\textbf{非对称迟滞状态机}\\Settled / Neutral /\\Activated（5 s 步进）};
+
+    \node[safe, below=0.85cm of gate] (guard) {\textbf{“永不惩罚”护栏}\\存疑数据只升不降\\无数据冻结后缓升\\60--180 s 缓释下限};
+    \node[core, below=0.85cm of hyst] (qnode) {\textbf{唯一有界参数 $Q$}\\$Q\in[0.1,1]$\\风暴 $S=0.85(1-Q)$};
+    \node[blk, left=1.25cm of qnode] (scene) {\textbf{多层场景与企鹅}\\雪/风/雷/极光/配乐\\互动仅记日志不改 $Q$};
+
+    \draw[arr] (ecg) -- (gate);
+    \draw[arr] (gate) -- (base);
+    \draw[arr] (base) -- (hyst);
+    \draw[arr] (hyst) -- (qnode);
+    \draw[sarr] (gate.south) -- (guard.north);
+    \draw[sarr] (guard.south) -- ++(0,-0.95) -| node[pos=0.25, below, font=\scriptsize]{不对称保底与只升不降信号并入 $Q$} (qnode.south);
+    \draw[arr] (qnode) -- (scene);
+  \end{tikzpicture}
+  \caption{Calm Beats Storm 多估算共识门禁、非对称护栏与单一瓶颈 $Q$ 控制流 / Calm Beats Storm Control \& Safety-Net Flow}
+  \label{fig:cbs-control-loop}
+\end{figure}
+
+\section{五阶段架构转折：从“忠实测量”走向“永不惩罚” / Five Engineering Pivots}
+
+回顾 54 条架构决策日志，Calm Beats Storm 最具启发意义的并非最终成品本身，而是系统在面对真实人体、真实传感器与真实访客时经历的五次深刻转向：
+
+\begin{enumerate}
+  \item \textbf{第一阶段——先逻辑后美术（Logic Before Looks）}：将控制器、基线、迟滞带与安全限幅作为零 Unity 依赖的纯 C\# 核心库执行测试先行开发，先用合成心电与 WESAD 离线特征回放跑通中期全链路，并落地\textbf{诚实失效状态}（永不编造数值、永不暗中切换数据源）。然而事后反思指出：这一阶段进展过于顺利，恰恰因为离线回放完全隐藏了“真实身体、真实传感器与真实佩戴者心理反应”三大核心变量。
+  \item \textbf{第二阶段——共情角色塑造与互动隔离}：构建晴天前奏与冰洞舞台，通过音高和节奏变化赋予角色温和情绪反馈，同时死守“全部手柄互动在 C1/C2 间严格一致且永不干预 $Q$”的隔离原则，并在头显实机中逐项权衡美术投入产出比。
+  \item \textbf{第三阶段——市电谐波混叠迫使放弃实时 HRV（D44--D45）}：真机传感板到位上身后，躯干电极信号饱受工频市电干扰；深挖发现干扰在模数采集前端即已进入，其高次谐波折返混叠至心电频带内，任何纯软件滤波器均无力分离。在自测预实验中，原本为逐搏 HRV 设计的严苛门禁拒判了几乎全部窗口，导致整场适应都在“无数据”模式下空转。\textbf{破局在于重新定义体验需求}：让暴风雪缓和并不需要毫秒精确的逐搏 RMSSD，只需一条可靠的慢速“趋稳或趋紧”心率趋势！系统遂转型为\textbf{纯心率控制 + 四路独立 HR 估算器（包络自相关、包络频谱、局部 QRS 模板匹配与周期一致 R--R）4 bpm 内共识门禁}，将 RMSSD 降级为离线探索记录项。
+  \item \textbf{第四阶段——真实访客暴露的“挫败恶性循环”（D48--D53）}：进入正式小样本测试后，首批自适应场次出现令人警醒的现象：$Q$ 几乎死锁在底限动弹不得。溯源发现，受试者进入黑夜暴雪洞穴后的常规心率普遍略高于晴天雪原前奏，系统遂将其常态判为“Activated（激活）”；而旧规则在 Activated 状态下禁止个人基线自适应更新，造成死锁！更糟的是，当受试者努力尝试冷静而暴雪却纹丝不动时，心理挫败感导致心率进一步飙升，反过来令风暴更加肆虐——\textbf{生物反馈闭环退化为了“挫败放大环（Frustration Loop）”}。由此催生一系列决定性工程演化：引入入洞双基线取高锚定（D48/D52）、打造可把已录制真实会话重放进任意新版控制器的\textbf{反事实离线重放引擎（Counterfactual Replay, D49）}、对未过全门禁但多路共识一致的存疑数据采取\textbf{“只升不降（Rise-Only）”}策略（D51），并加入后半程\textbf{时间缓释下限（Easing Floor, D53）}确保暴风雪绝不彻底僵死。
+  \item \textbf{第五阶段——不可达终点校验与集成“实验控制台”（D54）}：核算控制律物理极限后惊觉：原定“在 3 分钟内达 $Q\ge 0.92$ 并持续 20 秒”的成功判据，即便控制器在每一个 5 秒步进全取最大升幅在数学上也几乎无法触达！团队随即以“P2 期间 $Q$ 净抬升 $\ge 0.50$”重新校准操纵检查判据；并针对单人同时操作树莓派、Python 管线、LabRecorder、Unity 与三份问卷极易漏步的现场痛点，在 Unity 编辑器内打造了统一\textbf{操作员控制台（Operator Console）}，在知情同意、录制运行与信号质量三项前置核验未全部亮绿前从软件层面\textbf{强制阻止开局}，同时在屏幕与头显中彻底掩蔽真实条件标签（仅显示 Session A / B）。
+\end{enumerate}
+
+\section{探索性被试内研究观察与诚实边界 / Descriptive Study Observations}
+
+正式探索性研究采用被试内 AB/BA 平衡盲法设计对比闭环自适应（C1）与同构固定波动曲线（C2），共招募 \textbf{$n=6$} 名受试者（全部完成 12/12 场次；其中 2 场自适应因实时信号质量不足导致闭环大部分时段未激活，按预注册规则剔除主对比，剩余 \textbf{4 对完整有效成对样本}；在闭环运行的 4 场 C1 中有 1 场达到 $Q$ 明显攀升标准）。事后单选盲测辨别中，\textbf{5/6} 受试者准确猜出了哪一场跟随自身身体变化（0 错、1 无法分辨），提示两条件间的交互体感差异已可被察觉。表~\ref{tab:cbs-study} 汇总了 4 对有效样本的事后量表成对差值（C1 $-$ C2）。
+
+\begin{longtblr}[
+  caption = {Calm Beats Storm 探索性被试内研究汇总（C1 $-$ C2 成对差值，仅作描述性参考）/ Descriptive Study Summary},
+  label = {tab:cbs-study}
+]{
+  colspec = {Q[l,4.6cm] Q[c,0.9cm] Q[c,1.5cm] Q[c,2.9cm] Q[c,1.4cm] Q[c,1.9cm]},
+  hlines, vlines
+}
+主观评估维度（C1 $-$ C2 差值） & $n$ & 均值 & 95\% 置信区间 & 中位数 & 符号（+/0/--） \\
+风暴影响感 / 控制感（\texttt{agency\_control}，主假设 H1） & 4 & $+0.75$ & $[-2.26,\; +3.76]$ & $+1.5$ & 3 / 0 / 1 \\
+赛后焦虑缓解（VAS 反向计分，正值表 C1 更低） & 4 & $+10.5$ & $[-1.79,\; +22.8]$ & $+9.0$ & 4 / 0 / 0 \\
+情绪效价（SAM Valence） & 4 & $0.00$ & $[0.00,\; 0.00]$ & $0.0$ & 0 / 4 / 0 \\
+与同伴的共调感受（\texttt{char\_coreg}） & 4 & $-0.50$ & $[-3.26,\; +2.26]$ & $0.0$ & 1 / 2 / 1 \\
+\end{longtblr}
+
+\begin{insightbox}[严谨实证自律：该研究能说什么、绝不能说什么]
+在 $n=4$ 对样本且所有 95\% 置信区间均跨越零点、同时控制律在访客间隔期经历了数轮版本修正的现实条件下，本研究\textbf{严守科学诚实边界}：绝不据此宣称“自适应暴风雪在统计学上显著优于固定曲线”。上述描述性趋势（如 4/4 人焦虑缓解差值为正、3/4 人可控感更高）的真正价值，在于结合偏差日志与访谈精准暴露了流程断点、肢体动作如何推高心率，以及“无响应风暴诱发逆反心理”这一深层人因机理。
+\end{insightbox}

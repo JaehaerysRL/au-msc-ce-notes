@@ -1,0 +1,96 @@
+\chapter{实证评估体系：用户研究设计、预实验执行与故障注入 / User Study Design, Pilot Execution \& Fault Injection}
+\chaptermark{用户研究与预实验评估}
+\label{chap:user-study}
+
+一个能“跑通演示（Demo）”的生物自适应 VR 闭环，距离构成可信科学证据（Evidence）尚有巨大鸿沟。开发者自测往往隐含预期偏见、缺乏公平对照组，且忽略真实穿戴中的程序失误。本章整合课程第 9--11 讲核心方法论，系统建立从研究设计逻辑链、循环论证规避、被试内平衡对照，到预实验（Pilot）规范执行、五类可复现故障注入与证据包迭代的全流程实证体系。
+
+\section{从工程演示到科学实验：设计逻辑链与循环论证陷阱 / From Demo to Evidence}
+
+\subsection{八步线性设计链与分级假设 / The Study Design Chain \& Tiered Hypotheses}
+
+严谨的用户研究须沿“由左至右”的严格推导链推进，任何下游环节含混不清时都必须退回上游重新聚焦，且最终结论宣称的边界绝不可超越设计的覆盖范围：
+\begin{center}
+\textbf{研究问题（Question）$\to$ 假设（Hypothesis）$\to$ 变量（Variables）$\to$ 对照设计（Design）}\\
+\textbf{$\to$ 流程方案（Protocol）$\to$ 数据标记（Data）$\to$ 预注册分析计划（Analysis）$\to$ 边界化结论（Claim）}
+\end{center}
+以课堂经典案例“基于腕部心电自适应调节提示时机的 VR 密室逃脱”为例，将宽泛的口号转化为分级可检假设：
+\begin{itemize}
+  \item \textbf{主要假设（H1, Primary）}：自适应条件下受试者的房间卡关总时长（定义：解谜进度停滞超过 60 秒）显著低于固定时机组；
+  \item \textbf{次要假设（H2, Secondary）}：自适应体验后的 NASA-TLX 挫败感（Frustration）维度评分显著低于固定组；
+  \item \textbf{探索性假设（H3, Exploratory）}：两组相对基线的平均心率与 RMSSD 变化差异——仅作描述性呈现，不做确证性宣称。
+\end{itemize}
+
+\begin{conceptbox}[核心方法论警示：严防生理自适应评估中的“循环论证陷阱（Circularity Trap）”]
+初学者极易落入的逻辑陷阱，是将驱动控制器的输入信号（如心率下降）当作“证明该生物自适应控制器有效”的决定性输出证据！由于环境反馈与生理状态在闭环中双向耦合，控制律本身就内建了基于心率门限的条件筛选效应，用输入变量自证其效在统计学上构成循环论证。\textbf{破解铁律}：验证生物自适应是否真正改善体验，必须依赖\textbf{独立于控制输入的外部行为指标（如卡关时长、解谜数、准确率）与标准化主观量表}；而生理变化轨迹只能归类为\textbf{操纵检查（Manipulation Check）与探索性描述数据}。
+\end{conceptbox}
+
+\subsection{三层测量体系与标准化人因量表 / Three Measurement Layers \& Instruments}
+
+完整的实验观测矩阵涵盖相互印证的三个维度：
+\begin{enumerate}
+  \item \textbf{生理层（Physiological）}：心率（bpm）、RMSSD、有效心跳占比，由 LabRecorder 统一按主时钟录制至单份连续 \texttt{.xdf} 文件；
+  \item \textbf{行为层（Behavioral）}：任务完成率、正确试次反应时（须注明超时剔除规则）、卡关时间、按键触发记录，以及\textbf{独立记录的实际难度与线索暴露量}（防止出现“仅仅因为自适应把游戏变简单了，才导致准确率虚高”的虚假胜出）；
+  \item \textbf{主观体验层（Subjective）}：广泛采用经过心理测量学检验的标准量表——认知工作负荷采用 \textbf{NASA-TLX}\cite{hart1988nasatlx}，系统可用性采用 \textbf{SUS}\cite{brooke1996sus}，沉浸晕动症采用长表 \textbf{SSQ}\cite{kennedy1993ssq} 或适合高频轻量采集的 \textbf{FMS（Fast Motion Sickness Scale，0--20 分）}\cite{keshavarz2011fms}，并辅以临场感量表（IPQ）、情绪效价（SAM）及针对可控感与共调体验的定制 7 点量表与半结构化访谈。
+\end{enumerate}
+
+\section{被试内对照、盲法与“按人统计”纪律 / Within-Subject Controls \& Statistical Integrity}
+
+\begin{itemize}
+  \item \textbf{为什么首选被试内设计（Within-Participant）？}：不同个体的静息心率（如 55 bpm 与 90 bpm）及基线 HRV 差异极大，组间方差往往远超实验处理效应本身。让每位受试者充当自身对照并引入\textbf{拉丁方阵（Latin Square）或 AB/BA 顺序平衡}（同步轮转等价场景或关卡），可有效对消学习效应与疲劳漂移。
+  \item \textbf{三类对照组强度谱系}：\textbf{固定节拍组（Fixed）}提供基础参照；\textbf{表现自适应组（Performance-Adaptive）}仅按行为绩效调整，用以检验加入生理信号是否带来增量价值；\textbf{配对/伪自适应组（Yoked / Sham）}回放其他真实玩家或固定波动的合法控制曲线，在外观变化丰富度完全一致的前提下检验“与自身实时生理匹配”的纯净效应。界面与指导语全程实施\textbf{盲法中立命名}（如仅称“Session A / Session B”）。
+  \item \textbf{按“人”计数，严禁池化窗口（Count People, Not Windows）}：绝不可将 6--8 名受试者产生的数百个重叠滑窗直接塞入 $t$-检验——窗口彼此高度自相关，池化会人为捏造虚假自由度并产出毫无意义的极小 $p$ 值。正确做法是将每位受试者在各条件下聚合为\textbf{唯一一个代表值}（样本量严格等于受试者人数 $n$），计算个体成对差值 $d_i = \mathrm{C1}_i - \mathrm{C2}_i$，报告均值差、95\% 置信区间、中位数及成对连线散点图。
+  \item \textbf{诚实界定预实验（Pilot）的统计边界}：课程阶段 $n=5\text{--}8$ 人的 Pilot 远不足以检验中等效应量（$d=0.5$ 达到 80\% 检验功效约需 $n \approx 34$）。Pilot 的真正使命是在正式大样本招募前检验\textbf{实验协议（Protocol）、软硬件管线（Pipeline）与团队执行力（Team）}是否经得起真实受试者的考验，一切评估锚定于开测前预设的\textbf{可行性目标（Feasibility Targets）}（例如全程完赛率 $\ge 4/5$、总时长 $\le 65\text{ min}$、有效心跳率 $\ge 80\%$、XDF 完整包含全部数据流）。
+\end{itemize}
+
+\section{预实验执行规范、可复现故障注入与证据包 / Pilot Execution \& Fault Injection}
+
+\subsection{五项就绪检查、现场零干扰与安全伦理 / Readiness, Hygiene \& Ethics}
+
+招募首位受试者之前，须先通过五项硬性就绪门禁（且队友仅凭文档即可独立复检）：\textbf{任务与停止机制}（含练习试次与可靠暂停）、\textbf{数据通路契约}（数据源、Schema、时钟同步与模型版本声明）、\textbf{控制策略边界}（上下限、Hold 原因日志与手动覆盖）、\textbf{时间对齐录制}以及\textbf{断连恢复预热演练}。
+
+现场实操遵循四项高价值经验：
+\begin{enumerate}
+  \item \textbf{单口沟通与角色控噪}：标准分工含主试（指导语与问卷）、操作员（硬件/信号/录制）与记录员（偏差日志）；在小型团队实测中，多人同时向受试者发号施令或在场边讨论排错会直接破坏盲法并诱发额外应激，务必确保\textbf{仅由单一主试与受试者沟通}，或由一人借助集成控制台通盘运行全流程；
+  \item \textbf{单一连续 \texttt{.xdf} 录制 + Unity Marker 离线切分}：从基线开始前直至最后一份问卷前全程不间断写入一份匿名化 \texttt{.xdf} 文件，事后由离线分析脚本依据 Unity 广播的时间标记（如 \texttt{baseline\_start/end}, \texttt{phase\_start/end}, \texttt{hint}）精准裁切区间并按规则做质量审查；
+  \item \textbf{流程开启后的“非必要不打断”原则与硬终止例外}：实验阶段一旦开始，切忌为微小的电极漂移或小噪声贸然叫停体验，应冷静记录于\textbf{偏差日志（Deviation Log）}并留待两场之间的休息间隔调整；唯有遇到\textbf{被试身体明显不适/触发中止权}或\textbf{程序彻底崩溃卡死}两种硬性例外，才立即中止或重启恢复；
+  \item \textbf{预注册排除规则与完整伦理文档链}：在查看结果前锁定剔除口径（例如某场有效心跳占比低于阈值时，仅剔除该场的生理指标而保留行为与问卷；若参考/偏置电极彻底脱落未及时发现则后续生理段落全部报废）；实验前须执行健康筛查（严格排除心脏起搏器等植入医疗器械、光敏性癫痫史及重度晕动史），并配齐信息表、知情同意书及明确声明“非临床诊断”的事后解释（Debrief）。
+\end{enumerate}
+
+\subsection{五类可复现故障注入测试与证据包交付 / 5-Case Fault Injection \& Evidence Packet}
+
+利用同一段带标注的离线录制数据按真实时间轴回放，在预实验前主动注入五类典型异常并保存完整日志，验证系统的容错韧性（如表~\ref{tab:avr-fault-injection} 所示）。整个评估与迭代流程汇总于图~\ref{fig:avr-study-chain}：测试结束后，对照分母明确定义的五项指标（任务准确率、正确试次 RT、按真实流逝时间而非帧数核算的有效覆盖率、系统重启/丢标记可靠性以及统一措辞的舒适度评分），结合“问题诊所”复盘（至少深挖一个可用性缺陷与一个技术缺陷，如将安全保持 Safe Hold 与任务暂停解耦），产出包含协议、对齐记录、个体发现与优先修复项的\textbf{预实验证据包（Pilot Evidence Packet）}，正式推动迭代升级至 \textbf{Protocol v2}。
+
+\begin{longtblr}[
+  caption = {生物自适应 VR 五类可复现回放故障注入测试规范 / Five Reproducible Fault-Injection Tests},
+  label = {tab:avr-fault-injection}
+]{
+  colspec = {Q[l,3.2cm] Q[l,5.8cm] Q[l,5.7cm]},
+  hlines, vlines
+}
+注入故障场景 & 预期 Unity 控制与渲染行为 & 必须归档的审计证据 \\
+无效 / 强伪影窗口 & 阻断适应、保持当前状态（Hold）并记录质量原因 & 特征日志与质量门控（Gate）判定日志 \\
+输入过时 / 低置信度 & 主动拒判保持（Hold），准确区分超时或置信度不足 & 数据龄期（Age）记录与置信阈值快照 \\
+数据源突然断开 & 进入诚实断连安全保持，头显渲染零卡顿、不自动切源 & 断连精确时间戳与操作员/场景 UI 警示状态 \\
+数据源断后恢复 & 先经历平滑预热窗口（Warm-up），确认信号有效后再解锁适应 & 恢复过渡阶段状态机日志与时间戳 \\
+回放模式 / 手动急停 & 界面清晰标识当前非真机回放源；手动急停立即接管生效 & 数据源模式 Marker 与实际生效参数值日志 \\
+\end{longtblr}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.55cm and 0.65cm,
+    st/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=3.1cm, minimum height=1.25cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2.1mm]}, thick, AccentColor}
+  ]
+    \node[st] (s1) {\textbf{1. 研究设计链}\\问题 $\to$ 分级假设\\规避循环论证\\AB/BA 平衡与盲法};
+    \node[st, right=of s1, draw=MethodColor, fill=MethodColor!6!white] (s2) {\textbf{2. 就绪与故障注入}\\5 项就绪门禁\\5 类回放异常注入\\验证安全保持与恢复};
+    \node[st, right=of s2, draw=AccentColor, fill=AccentColor!6!white] (s3) {\textbf{3. 单 XDF 现场执行}\\单口指导语与偏差日志\\不中断录制 + 标记切分\\严格安全/伦理底线};
+    \node[st, right=of s3, draw=InsightColor, fill=InsightColor!6!white] (s4) {\textbf{4. 评分卡与迭代}\\按人统计（非窗口）\\可行性评分卡 + 诊所\\发布 Protocol v2};
+
+    \draw[arr] (s1) -- (s2);
+    \draw[arr] (s2) -- (s3);
+    \draw[arr] (s3) -- (s4);
+  \end{tikzpicture}
+  \caption{从实验设计、故障注入到现场执行与协议迭代的端到端实证闭环 / End-to-End Empirical Validation Loop}
+  \label{fig:avr-study-chain}
+\end{figure}
