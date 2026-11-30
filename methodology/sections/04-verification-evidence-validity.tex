@@ -1,0 +1,58 @@
+\chapter{验证瓶颈、防泄漏纪律与可审计证据链 / Verification Bottleneck, Anti-Leakage \& Auditable Evidence}
+\chaptermark{验证、防泄漏与可审计证据}
+\label{chap:meth-verification}
+
+当大语言模型与代码智能体把生成上千行样板代码的时间压缩到几分钟后，工程与科研的核心稀缺能力发生了不可逆的转移。跨课程综合审视软件构建、机器学习训练、用户实证与安全审查，我们看到同一条刚性规律：产码速度不再是瓶颈，\textbf{验证严谨度、防自欺纪律与可审计证据链}才是区分“看起来能跑”和“真正可信”的分水岭。
+
+\section{元定律五：当产码变得廉价，验证即核心瓶颈 / Law 5: Verification Is the New Bottleneck}
+
+在 RainbowMail 桌面邮件客户端（SE）、Calm Beats Storm 生理闭环 VR（AVR）以及深度学习系列实验（DL）的真实历练中，AI 辅助极大地释放了开发效率，但同时也清晰暴露出生成式开发的高危盲区：并发竞争态（Data Race）、隐蔽语义漂移、静默张量广播、跨平台多进程约束以及虚幻假设往往藏在语法无误的代码表象之下。
+\begin{enumerate}
+  \item \textbf{“能跑的 Demo”位于证据阶梯的最底端}：如图~\ref{fig:meth-evidence-chain} 所示，从自测演示迈向受控实证宣称，必须依次跨越合成校验、可复现故障注入与消融、防泄漏现场实验，最终抵达严格受设计边界约束的论文级结论。
+  \item \textbf{越贴近真实环境的检验，信息密度越高（Test Where Reality Lives）}：纯单元测试只能证明孤立函数符合自己写的断言；只有基于状态预言机（State Oracle）的协议级仿真器、面向干净环境的 Release Candidate 安装核验清单、面向生物 VR 的\textbf{五类回放故障注入测试}以及\textbf{反事实离线重放引擎}，才能拦截真正摧毁上线体验的集成级缺陷。
+  \item \textbf{先证失败、先证可拟合的逆向验证习惯}：编写自动化测试或构建训练流水线时，遵循“先造出一个故意失败的用例，验证测试/检查确实能够红灯拦截”，以及深度学习中的“先用单微批次故意过拟合至 100\%，再逐步添加正则化与数据增强”，避免把“测试脚本本身没生效”误当成“系统零缺陷”。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.45cm and 0.6cm,
+    lvl/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=2.45cm, minimum height=1.35cm, align=center, font=\scriptsize},
+    arr/.style={-{Stealth[length=2mm]}, thick, AccentColor}
+  ]
+    \node[lvl] (e1) {\textbf{阶梯 1}\\Demo 自测\\仅证明通路偶发可用，无对照};
+    \node[lvl, right=of e1, draw=MethodColor, fill=MethodColor!6!white] (e2) {\textbf{阶梯 2}\\合成/公开库\\单位与契约校验（WESAD/模拟）};
+    \node[lvl, right=of e2, draw=AccentColor, fill=AccentColor!6!white] (e3) {\textbf{阶梯 3}\\注入与消融\\5 类故障注入、多随机种子同预算对比};
+    \node[lvl, right=of e3, draw=InsightColor, fill=InsightColor!6!white] (e4) {\textbf{阶梯 4}\\防泄漏实测\\按人统计、预注册剔除、偏差日志};
+    \node[lvl, right=of e4, draw=PrimaryColor, fill=PrimaryColor!8!white] (e5) {\textbf{阶梯 5}\\有界科学宣称\\PRISMA/效度审计、诚实披露边界};
+
+    \draw[arr] (e1) -- (e2);
+    \draw[arr] (e2) -- (e3);
+    \draw[arr] (e3) -- (e4);
+    \draw[arr] (e4) -- (e5);
+  \end{tikzpicture}
+  \caption{跨工程与科研的五级证据严谨性演进阶梯 / Five-Tier Evidence Rigor Ladder}
+  \label{fig:meth-evidence-chain}
+\end{figure}
+
+\section{元定律六：防泄漏、反循环论证与独立审计链 / Law 6: Anti-Leakage, Anti-Circularity \& Auditability}
+
+统计自我欺骗与数据污染在不同的计算机工程分支中以惊人相似的形态反复重现。表~\ref{tab:meth-selfdeception} 将四门实证与数据课程中识别出的“高发伪验证陷阱”及统一破解法则并置对照，揭示出跨学科相通的反泄漏铁律。
+
+\begin{longtblr}[
+  caption = {四大学科分支中高频“实验与统计自欺陷阱”及其防泄漏统一解法 / Anti-Leakage \& Anti-Circularity Crosswalk},
+  label = {tab:meth-selfdeception}
+]{
+  colspec = {Q[l,2.4cm] Q[l,4.1cm] Q[l,4.1cm] Q[l,4.1cm]},
+  hlines, vlines
+}
+学科维度 & 典型自欺陷阱（虚假高分来源） & 底层失效机理 & 强制防泄漏与审计解法 \\
+Research Methodology \cite{page2021prisma,kitchenham2023segress} & 模糊文献纳排标准、结果与讨论混写、挑选匹配方法的尺度结论 & 确认偏差与事后诸葛亮（HARKing） & 锁死方案、PRISMA 2020 双轨计数追踪、SEGRESS、Cook \& Campbell 四维效度直面 \\
+Deep Learning \cite{goodfellow2016deep,smith2018hyperparams} & 先全局标准化/增强再划分、混人随机切分、在测试集上调参选种子 & 相邻切块同分布或同受试者特征泄露进测试集 & Split Before Augment、按受试者或时间严隔、独立验证流调阈值、多随机种子方差汇报 \\
+Adaptive VR \cite{hart1988nasatlx,keshavarz2011fms} & \textbf{循环论证陷阱}（用控制输入心率降幅自证控制器有效）；池化重叠滑窗跑 $t$-检验 & 闭环内建条件筛选与高自相关滑窗捏造虚假自由度 & 分离操纵检查与独立行为/主观结局；\texttt{GroupShuffleSplit}；\textbf{按人统计（Count People, Not Windows）} \\
+Software Eng.\ \cite{sommerville2016software} & 用 Mock 替代真实端到端协议、在开发者自用电脑通过即宣称发布就绪 & 忽略环境依赖缺失、权限沙箱与跨机编码差异 & 协议仿真器 + 状态 Oracle、第二台干净机器 Release Candidate 检查表、受控注入验证测试 \\
+\end{longtblr}
+
+\begin{insightbox}[跨课程统一审计原则：把每项研究与交付件都做成“可被第三方独立复现的证据包”]
+无论是 Research Methodology 中由 PRISMA 2020 流程图 + 排除理由清单支撑的系统综述，Software Engineering 中由需求追溯矩阵 + CI 门禁日志构成的发布制品，Deep Learning 中由 W\&B 参数/种子快照 + Git 版本构成的实验记录，还是 Adaptive VR 中由单时钟 \texttt{.xdf} + 偏差日志 + ADR 决策链组成的 Pilot Evidence Packet，其背后共享同一设计原则：\textbf{透明性不是事后文书负担，而是系统内在可信度的核心架构特征}。
+\end{insightbox}

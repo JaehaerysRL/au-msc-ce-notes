@@ -1,0 +1,63 @@
+\chapter{计算机工程思维全景：五门课程的认识论交汇 / Unified Engineering \& Research Epistemology}
+\chaptermark{跨课程认识论交汇}
+\label{chap:meth-epistemology}
+
+奥胡斯大学（Aarhus University）计算机工程硕士第一学期的五门核心课程——\textbf{Security and Privacy（SP）}、\textbf{Software Engineering（SE）}、\textbf{Research Methodology（RM）}、\textbf{Deep Learning（DL）} 与 \textbf{Advanced Virtual Reality（AVR）}——表面上分属密码安全、桌面系统开发、实证科研规范、深度神经网络以及穿戴式神经生理交互五个迥异方向。然而，在经历完整学期的一线理论推演、周度实验排查、AI 辅助全栈大作业以及真实受试者实验后，五门课程实则收敛为同一套\textbf{“在高度不确定性与对抗约束下，通过前馈锚定、边界隔离与反馈审计驾驭复杂系统”}的统一方法论体系。
+
+\section{能力五边形：系统、智能、证据、人因与安全 / The Five-Pillar Competence System}
+
+如果仅按知识点孤立记忆，安全课的威胁建模、软工课的非功能需求（NFR）、科研方法课的效度威胁、深度学习课的防数据泄漏以及自适应 VR 课的单参数瓶颈，看起来毫不相干。但从工程与研究的第一性原理俯瞰，它们共同支撑着构建高可信系统的五大核心支柱（如图~\ref{fig:meth-pentad} 与表~\ref{tab:meth-panorama} 所示）：
+
+\begin{longtblr}[
+  caption = {Semester 1 五门核心课程核心对象、主导失效模式与锚定工件全景对照 / Cross-Course Synthesis Matrix},
+  label = {tab:meth-panorama}
+]{
+  colspec = {Q[l,2.4cm] Q[l,2.7cm] Q[l,3.6cm] Q[l,3.2cm] Q[l,2.8cm]},
+  hlines, vlines
+}
+课程领域 & 核心治理对象 & 首要主导失效模式 & 第一性锚定工件 & 跨领域可迁移价值 \\
+Security \& Privacy \cite{stallings2024computer,hoepman2014strategies} & 敌手环境下的资产、身份、密钥与个人隐私 & 脱离威胁模型的形式安全；人因可用性崩溃导致的绕过 & Threat Model、Risk Leverage、DPIA / Privacy by Design & 假定已被攻陷（Assume Breach）与信任最小化 \\
+Software Engineering \cite{sommerville2016software,brown2018c4} & 演化中的复杂软件架构、契约与团队范围 & 纸面 RFC 假设取代实测；AI 高速产码后的验证塌方 & NFR、C4 边界、ADR、协议仿真器与 CI 门禁 & 实证先行（Measure First）与可逆架构边缘 \\
+Research Methodology \cite{wohlin2024experimentation,page2021prisma} & 知识空白、因果推断与可审计统计宣称 & 循环论证、混杂因子污染、二次研究检索不可复现 & PICOC+、PRISMA 2020 / SEGRESS、效度审计表 & 方案先行（Protocol-First）与结果/讨论分层 \\
+Deep Learning \cite{goodfellow2016deep,zhang2023d2l} & 高维非线性表示、优化动力学与数据分布 & 隐藏数据泄漏、不均衡指标幻觉、静默张量维度广播 & 数据/信号取证、平凡下界与物理上限、多随机种子消融 & 将任务对称性编为归纳偏置并先证可拟合性 \\
+Advanced VR \cite{kothe2025lsl,taskforce1996hrv} & 人--机--生理电实时双向耦合闭环 & 真机硬件混叠、人体动作伪影与“挫败放大恶性循环” & 单一有界参数 $Q$、LSL 契约、反事实离线重放引擎 & 诚实失效状态与“永不惩罚用户”设计观 \\
+\end{longtblr}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.65cm and 0.9cm,
+    pil/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=3.1cm, minimum height=1.0cm, align=center, font=\footnotesize},
+    core/.style={draw=MethodColor, fill=MethodColor!8!white, rounded corners=4pt, text width=5.6cm, minimum height=1.2cm, align=center, font=\small\bfseries},
+    arr/.style={-{Stealth[length=2.1mm]}, thick, AccentColor}
+  ]
+    \node[pil] (sp) {\textbf{Security \& Privacy}\\威胁建模与纵深边界\\抵抗敌手与隐私泄漏};
+    \node[pil, right=of sp] (se) {\textbf{Software Engineering}\\NFR 架构与验证防线\\驾驭演化与 AI 协作};
+    \node[pil, right=of se] (rm) {\textbf{Research Methodology}\\方案先行与效度控制\\确保实证可复现可信};
+
+    \path (sp.south) -- (rm.south) coordinate[midway] (topmid);
+    \node[core, below=0.95cm of topmid] (center) {统一工程与科研元方法论总纲\\前馈取证锚定 $\cdot$ 契约隔离容错 $\cdot$ 实证可审计闭环};
+
+    \node[pil, below=0.95cm of center, xshift=-2.3cm] (dl) {\textbf{Deep Learning}\\信号取证与基准上下限\\结构化偏置与数值稳态};
+    \node[pil, below=0.95cm of center, xshift=2.3cm] (avr) {\textbf{Advanced VR}\\单瓶颈与诚实失效状态\\人因安全与反事实重放};
+
+    \draw[arr] (sp.south) |- (center.north west);
+    \draw[arr] (se.south) -- (center.north);
+    \draw[arr] (rm.south) |- (center.north east);
+    \draw[arr] (dl.north) |- (center.south west);
+    \draw[arr] (avr.north) |- (center.south east);
+  \end{tikzpicture}
+  \caption{五门核心课程向统一计算机工程元方法论收敛的能力结构图 / Convergence of Five Core Courses into a Unified Meta-Methodology}
+  \label{fig:meth-pentad}
+\end{figure}
+
+\section{共同底层隐喻：作为“控制系统”的科研与工程 / Engineering \& Research as Control Loops}
+
+无论是开发一套支持离线加密缓存的桌面邮件客户端、训练检测 1D 强噪声波形末端的因果 Transformer，还是构建以心电平息雪暴的 VR 系统，其成败均取决于同一闭环架构的健康程度：
+\begin{enumerate}
+  \item \textbf{前馈定标（Feedforward Calibration）}：在编写首行核心逻辑或训练首轮网络之前，先用最小成本测量现实世界（威胁模型、Sprint 0 协议探针、数据偏度与能量分布、真机传感器工频基线、PICOC+ 文献边界），避免全速朝错误假设狂奔；
+  \item \textbf{有界受控结构（Bounded \& Isolated Structure）}：用狭小可审计的接口与单瓶颈参数隔离高频易变部分与核心不变量，防止局部误差级联放大；
+  \item \textbf{反馈审计与纠偏（Feedback Audit）}：依赖独立于生成过程的“真值预言机”、消融基准、故障注入与预实验评分卡暴露偏差，并坚持诚实记录限制与版本演进。
+\end{enumerate}
+
+以下四章将把全学期跨学科实践凝练为\textbf{七条跨课程元定律}与一套可立即投入后续课程、研发项目及硕士论文的\textbf{五阶段实战操作手册}。

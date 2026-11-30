@@ -1,0 +1,46 @@
+\chapter{问题界定、实证取证与基准锚定 / Problem Framing, Forensics \& Baseline Anchoring}
+\chaptermark{问题界定、取证与基准锚定}
+\label{chap:meth-framing}
+
+工程与科研中代价最惨重的返工，往往发生在“系统跑起来之后，才发现最初关于需求、数据、硬件环境或评估目标的底层假设根本不成立”。跨越五门课程的首要共性，便是\textbf{把“现实取证”和“双锚定基准”前置到开发与实验启动的第零天}。
+
+\section{元定律一：动手建造前先执行现实取证 / Law 1: Measure \& Inspect Reality First}
+
+纸面规范、公开数据集与口头假设只会告诉你“系统理应如何表现”，绝不会暴露生产环境中的边界怪癖与信号污染：
+
+\begin{itemize}
+  \item \textbf{软件工程（SE）——RFC 与真实服务的鸿沟}：在桌面邮件客户端大作业中，协议标准文档对 IMAP UID、OAuth2 作用域及并发锁的描述远比真实邮件服务器（以及特定 OS 下的桌面端打包权限沙箱）干净得多。如果在 Sprint 0 花费一天编写极简协议与构建探针直接压测真实目标环境，就能用几小时代价避开后期推翻重来的架构级灾难\cite{sommerville2016software,sethi2023software}。
+  \item \textbf{深度学习（DL）——数据取证收益远超堆叠层数}：周度实验与两次大作业反复证明“先看数据再写模型”的压倒性威力：遥感语义分割（W5）在写 U-Net 前对掩码图做视觉抽检，及时揪出官方 JSON 色彩标签互换及未声明的 \texttt{\#000000} 黑边像素；丹麦语日期翻译（W9）发现格式化标记 \texttt{YYY}（周历年）引发伪真值标签错位；作业 1 借助直角坐标与极坐标 $(r, \varphi)$ 双视图探索一眼识破五臂阿基米德螺旋几何；作业 2 精读数据生成器即确定 2\% 极端不平衡、87\% 能量集中于前 10 步与 30 步长程延迟四大设计约束。
+  \item \textbf{生物自适应 VR（AVR）——合成回放掩盖真实物理世界}：在 Calm Beats Storm 项目中，前期借助合成流与公开 WESAD 数据集\cite{schmidt2018wesad} 顺利打通全链路，掩盖了真实人体的隐患；直至真机传感器贴上躯干（D44），才暴露出工频市电高次谐波在前端采集时直接折叠混叠入 ECG 频带——这在任何软件滤波器与离线回放中都根本不可见。因此，\textbf{第一周就让真机上真人}是硬件交互类系统的铁律。
+  \item \textbf{安全隐私（SP）与科研方法（RM）——语境先于方案}：没有威胁建模与 Risk Leverage 排序的密码原语堆砌只是无效开销\cite{stallings2024computer}；没有经过 PICOC+ 边界聚焦与预定义纳排标准的文献检索，则会在海量论文中迷失方向且无法通过第三方复现审计\cite{wohlin2024experimentation}。
+\end{itemize}
+
+\section{元定律二：用“下界、上限与可达性”三点锚定目标 / Law 2: Dual-Anchor with Floors, Ceilings \& Reachability}
+
+没有参照坐标系的数字（例如“准确率 98\%”“验证集损失 0.09”“受试者焦虑下降”）本身毫无信息量。健全的定量判断依赖三重锚定：
+
+\begin{enumerate}
+  \item \textbf{设立“零智能平凡下界（Trivial Floor）”排查无效学习}：
+    \begin{itemize}
+      \item DL 作业 2 中正样本仅占 2\%，一个永远输出常数的平庸预测器即可斩获 \textbf{98\% 准确率}与仅 \textbf{0.0965} 的 BCE 损失——任何低于此阈值的收敛检查都只是对全零局部高原的误判；
+      \item DL W8 西班牙电价预测中，零参数的“昨日同时刻持续基线” MAE 为 \textbf{4.74 \texteuro/MWh}，直接把看似训练完美的非残差 GRU（MAE 4.94）钉在不及格线上，倒逼出物理残差架构（4.04 $\to$ 3.76）。
+    \end{itemize}
+  \item \textbf{测算“物理/理论上限（Theoretical Ceiling）”识别改进空间}：在加性高斯白噪声波形检测中（作业 2），依据精确模板能量与噪声方差构建经典\textbf{匹配滤波器}（信噪比 $d'=5.56$，事件级 F1 达 0.9583），立即界定出信号自身携带的最大可提取信息边界；同理在分类或临床交互中引入人类专家表现作为参考上限，用以判别剩余误差是“可挖掘的模型偏差”还是“不可约物理噪声”。
+  \item \textbf{先仿真验证目标“数学可达性（Mathematical Reachability）”}：在 Calm Beats Storm 中（D54），最初拍脑袋设定的胜利结束条件在 3 分钟窗口内即便控制器每步全取最大上升步长在数学上也几乎无法触及；同时软件项目管理中的不确定性锥（Cone of Uncertainty）\cite{brooks1975mythical} 与 NFR 延迟预算（$<100\,\mathrm{ms}$）也要求在开工前量化资源与性能物理边界，拒绝不可达幻觉。
+\end{enumerate}
+
+表~\ref{tab:meth-preflight} 凝练了一套跨五门课程通用的“第零天启动前核对单（Day-0 Pre-Flight Checklist）”。
+
+\begin{longtblr}[
+  caption = {跨课程“第零天现实取证与基准锚定”启动核对单 / Cross-Course Day-0 Forensics \& Anchoring Checklist},
+  label = {tab:meth-preflight}
+]{
+  colspec = {Q[l,2.8cm] Q[l,4.2cm] Q[l,3.9cm] Q[l,3.8cm]},
+  hlines, vlines
+}
+维度与学科 & 必须首先实测的现实特征 & 应锚定的平凡下界 / 上限 & 缺失该步骤时的典型灾难 \\
+系统架构与安全（SP/SE） & 资产价值、攻击面、真实第三方 API/打包约束 & NFR 预算（如延迟 $<100\text{ ms}$）与风险杠杆 & 盲目堆防御或遭遇协议沙箱墙导致推翻重建 \\
+科研设计（RM） & 变量测量尺度、样本总体可及性、既有文献空白 & 预实验可行性指标与功效样本量估算（如 $n\approx 34$） & 收集完不可分析的混合量表或统计功效严重不足 \\
+机器学习（DL） & 样本数、类别偏度、特征尺度、标签元数据与时间序 & 恒定先验损失、昨日持续基线、贝叶斯/匹配滤波上限 & 98\% 空准确率幻觉、标签色彩倒置或静默过拟合 \\
+硬件与人因闭环（AVR） & 真机人体基线噪声、工频干扰、动作伪影频度 & 控制器理想极限可达性仿真、固定波动对照组基线 & 实测整场信号全拒判，或诱发受试者挫败恶性循环 \\
+\end{longtblr}

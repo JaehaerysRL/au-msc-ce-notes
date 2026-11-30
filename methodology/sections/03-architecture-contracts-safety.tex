@@ -1,0 +1,46 @@
+\chapter{边界架构、契约隔离与纵深容错 / Boundary Architecture, Contracts \& Defense-in-Depth}
+\chaptermark{边界架构、契约与纵深容错}
+\label{chap:meth-architecture}
+
+复杂系统的脆弱性极少源自单个内部算法的局部瑕疵，而几乎总是爆发起“组件之间未加约束的隐式耦合”或“对异常退化缺少诚实隔离”。跨课程整合揭示出两条塑造稳健系统骨架的核心架构定律。
+
+\section{元定律三：关注点分离、窄化契约与可逆边界 / Law 3: Narrow Contracts \& Reversible Edges}
+
+将易变的外部世界（硬件、第三方协议、人工交互、未知域分布）隔离在清晰、窄小、强类型契约之后，使核心不变量保持极简、可验证与可替换：
+
+\begin{itemize}
+  \item \textbf{安全架构中的分离铁律（SP）}：把\textbf{身份标识（Identity）与认证凭据（Credential）}分离；把\textbf{策略执行点（PEP）与策略决策点（PDP）}分离；把\textbf{长周期主密钥与短寿命会话密钥}分离；借助 Privacy by Design 策略\cite{hoepman2014strategies} 在数据源头落实最小化与隔离，将信任根与爆炸半径压缩到最小范围。
+  \item \textbf{软件架构中的可逆适配（SE）}：借助 C4 模型\cite{brown2018c4}明确进程与容器边界，通过领域端口与适配器（Ports \& Adapters）屏蔽底层邮件协议、本地加密存储与 OAuth 认证实现细节。当业务范围因工期变动须要裁剪或替换外部依赖时，良好的边界契约让你只需“干净删除模块”而非“拆毁重写核心”。
+  \item \textbf{自适应 VR 中的“单一瓶颈契约”（AVR）}：Calm Beats Storm 将几十个视听、气象、灯光与角色状态元素全部收拢到\textbf{唯一标量舒适度 $Q \in [0.1, 1]$} 之后，物理隔离信号接收（\texttt{LSLReceiver}）与游戏控制（\texttt{TaskController}），同时依靠离线/在线同源的 \texttt{schema.json} 特征契约与 \textbf{5V 纯电池电气隔离}彻底锁死硬件、特征与表现层的交叉污染\cite{kothe2025lsl,taskforce1996hrv}。
+  \item \textbf{深度学习中的契约化模块（DL）}：在 PyTorch 中严守 \texttt{nn.Parameter} 与 \texttt{register\_buffer} 注册契约、将缩放器统计量严格绑定在训练流内部、使用解耦权重衰减 \texttt{AdamW} 分离自适应分母缩放与正则收缩，本质上都是在张量计算图内部落实关注点分离\cite{zhang2023d2l}。
+\end{itemize}
+
+\section{元定律四：假定会失败、诚实失效状态与纵深防御 / Law 4: Assume Failure \& Honest Failure States}
+
+完美输入与零故障运行只存在于实验室幻象中。真正的工程鲁棒性来自如图~\ref{fig:meth-defense-layers} 所示的四层纵深协同防护：
+
+\begin{enumerate}
+  \item \textbf{默认敌对/带噪假设（Assume Breach / Assume Noise）}：安全工程采用“瑞士奶酪模型”预设任一防线均可能被绕过，通过 Prevent--Detect--React 多层独立屏障阻断横向移动；信号与模型端同样预设穿戴传感必定混入运动伪影或瞬时掉线，以及输入极值随时可能击穿数值精度。
+  \item \textbf{宁可“诚实失效 / 主动拒判”，绝不虚假伪装（Honest Failure State \& Abstention）}：这是跨系统最高级别的可靠性准则。当 LSL 流超龄（$>500\text{ ms}$）或信号质量门禁、模型置信度门禁任一不通过时，VR 控制器必须公开进入诚实保持态（Safe Hold），\textbf{绝不捏造平滑插值假装仍在适应，也绝不暗中切回合成演示源}；对应地，DL 中始终采用融合 Log-Sum-Exp 的 \texttt{BCEWithLogitsLoss} 与梯度裁剪防范静默 \texttt{NaN}；安全系统中拒绝“静默降级至明文或弱密码套件”。
+  \item \textbf{有界缓冲防雪崩与安全缩减范围}：跨异构速率边界（如 250 Hz 传感器 vs.\ 90 Hz VR 渲染）务必设置“溢出丢弃最旧数据包”的有界队列防止延迟无限堆积；在项目工期受压时，遵循软件工程“宁削减次要特性范围（Cut Scope），绝不破坏架构门禁与测试底线（Not Quality）”的交付准则。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+    node distance=0.45cm,
+    lay/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=12.8cm, minimum height=0.95cm, align=center, font=\footnotesize},
+    arr/.style={-{Stealth[length=2mm]}, thick, AccentColor}
+  ]
+    \node[lay, draw=PrimaryColor, fill=PrimaryColor!5!white] (l1) {\textbf{第 1 层 · 窄化契约与物理/进程隔离}：C4 接口适配、PEP/PDP 分离、Feature Contract Schema、单一瓶颈参数 $Q$、电池隔离};
+    \node[lay, below=of l1, draw=MethodColor, fill=MethodColor!6!white] (l2) {\textbf{第 2 层 · 边界校验与双门控拒判}：不可信输入白名单、质量门禁 + 置信度门禁、Log-Sum-Exp 数值护栏、静态架构 Lint};
+    \node[lay, below=of l2, draw=AccentColor, fill=AccentColor!6!white] (l3) {\textbf{第 3 层 · 诚实失效状态与纵深缓冲}：Safe Hold 不造假不暗切、有界队列丢弃溢出旧块、非对称防惩罚护栏、最小权限降级};
+    \node[lay, below=of l3, draw=InsightColor, fill=InsightColor!7!white] (l4) {\textbf{第 4 层 · 统一时钟全链路可审计记录}：LSL \texttt{.xdf} 单时钟录制、Git/MLOps 快照、偏差日志、反事实离线重放引擎};
+
+    \draw[arr] (l1) -- (l2);
+    \draw[arr] (l2) -- (l3);
+    \draw[arr] (l3) -- (l4);
+  \end{tikzpicture}
+  \caption{跨安全、软件、深度学习与自适应 XR 的四层纵深韧性架构模型 / Four-Layer Cross-Domain Resilience Architecture}
+  \label{fig:meth-defense-layers}
+\end{figure}

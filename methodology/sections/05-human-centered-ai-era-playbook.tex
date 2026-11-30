@@ -1,0 +1,42 @@
+\chapter{以人为本的工程哲学与 AI 时代实践手册 / Human-Centered Engineering \& AI-Era Playbook}
+\chaptermark{以人为本与 AI 时代实践手册}
+\label{chap:meth-playbook}
+
+技术系统最终运行在真实人类用户、值守操作员以及充满社会伦理约束的物理世界之中。本总纲最后一章归纳第七条跨课程终极定律——\textbf{以人为本的约束对齐与伦理节制}，并整合全学期五门课程沉淀出一套可直接应用于第二学期项目与硕士学位论文的\textbf{五阶段实战操作手册（Unified Playbook）}。
+
+\section{元定律七：人在闭环中的真实行为与伦理节制 / Law 7: Human-Centered Reality \& Ethical Restraint}
+
+忽略人类认知负载、情绪反作用力与现场操作失误的“纯技术最优系统”，必然在现实交付中遭到绕过甚至产生反效果：
+
+\begin{itemize}
+  \item \textbf{安全工程中的“用户不是敌人”\cite{adams1999users,herley2014more}}：把高摩擦密码规范强加给普通用户并不会提升真实安全，只会催生便利贴密码与影子 IT；真正可持续的安全架构追求\textbf{“以人为本的最小可行安全”}——令“最省力的默认操作路径恰好就是最安全的路径”。
+  \item \textbf{生物自适应闭环中的“绝不惩罚用户”}：Calm Beats Storm 深刻证明，反馈回路同时在物理传感器与人类自我认知两端闭合，机械严苛的无响应阈值会令“自适应”被感知为冷冰冰的“评判”，诱发焦虑升温（挫败放大环）。因此控制律必须呈现温和、非对称退避（存疑只升不降、时间缓释保底），且显式直面“体验友好度与实验可检出差距相互制约”的现实权衡；同时把现场极易出错的操作流封装进强前置核验防呆控制台（\emph{The Operator Is Part of the System}）。
+  \item \textbf{科研传达中的视觉诚实与 AI 时代合规伦理}：图表服务于清晰客观的分析意图并辅以严谨文字导读，严禁纵轴截断夸大或樱桃采摘\cite{kirk2019dataviz}；大模型与智能体时代还必须将高算力碳足迹、训练数据社会偏见、隐私记忆泄漏防范（衔接 SP 匿名化/差分隐私防线）以及如实声明 AI 辅助范围纳入日常工程伦理准则；涉及优秀第三方参考代码时，严守“概念提炼进笔记 $\to$ 脱离原码洁净室独立实现”的知识产权与许可证合规底线。
+\end{itemize}
+
+\section{MSc Computer Engineering 五阶段通用工程与科研实战手册 / Five-Phase Playbook}
+
+为方便后续 R\&D 课程及硕士学位论文（MSc Thesis）即查即用，表~\ref{tab:meth-playbook} 与核心行动盒系统编排了贯穿项目全生命周期的五阶段标准化工作流。
+
+\begin{longtblr}[
+  caption = {跨越软件、AI、安全与科研的五阶段标准化执行手册 / Unified Five-Phase Engineering \& Research Playbook},
+  label = {tab:meth-playbook}
+]{
+  colspec = {Q[l,2.4cm] Q[l,4.6cm] Q[l,4.1cm] Q[l,3.6cm]},
+  hlines, vlines
+}
+实施阶段 & 核心必须完成的动作 & 关键前置产出物 & 本阶段硬性门禁（Gate） \\
+Phase 0：定标与现实取证 & 威胁/NFR/PICOC+ 边界界定；Day-0 真实数据抽检、协议探针、真机上人测试；核算平凡下界与理论/物理上限 & 需求与威胁简档、数据取证报告、基线对照与可达性仿真表 & 在未用真实样本/环境验证假设前，严禁大规模编写核心业务逻辑 \\
+Phase 1：契约与隔离架构 & 划定 C4/PEP-PDP/设备隔离边界；压缩核心控制为单有界瓶颈参数；锁定共享 Schema 与可逆接口 & 接口/LSL/Feature 契约、单参数安全护栏、版本化 ADR 初稿 & 外部易变依赖是否全部隔在可替换适配器之后？ \\
+Phase 2：验证防线与故障注入 & 测试先行；搭建协议仿真器、反事实重放引擎；执行单微批次过拟合冒烟与五类故障注入 & 自动化测试套件、CI 静态检查、故障注入与诚实失效日志 & 所有故障分支均必须呈现诚实保持/警示且有独立失败用例验证 \\
+Phase 3：防泄漏评估与预实验 & Split Before Augment、按人/按组切分；AB/BA 平衡盲法与单口指导语；先跑小规模 Pilot 核查流程工具 & 单时钟对齐日志（\texttt{.xdf}/W\&B）、Feasibility Scorecard & Pilot 验证流程可行前禁止盲目扩招；严禁池化重叠窗口跑检验 \\
+Phase 4：诚实报告与资产沉淀 & Results 与 Discussion 严格分层；直面四类效度威胁；分版本披露偏差；Clean-Room 知识沉淀进公共文档 & 发布级 RC 清单、ADR 归档、结构化知识与方法论笔记 & 宣称结论严格受限于研究设计与统计区间，零私密与合规泄漏 \\
+\end{longtblr}
+
+\begin{methodbox}[结语：致下一阶段研究者的三句执行信条]
+\begin{enumerate}
+  \item \textbf{用最简探针尽早碰撞真实世界}：现实永远比 RFC、干净数据集和仿真脚本更粗糙、噪声更多、也更具反直觉反馈。
+  \item \textbf{用窄契约和诚实失效护住系统下限}：把不确定性关进单一有界参数与双门控之后，让错误在单时钟日志中无所遁形。
+  \item \textbf{用防泄漏对比与谦逊边界赢得科学信任}：当工具生成越来越快、指标越发容易被无意刷高时，克制、可复现与对限度的坦诚，是工程师与研究者最核心的专业护城河。
+\end{enumerate}
+\end{methodbox}
