@@ -1,0 +1,118 @@
+\chapter{科学与技术研究伦理、科研传播与知识产权 / Research Ethics, Communication \& IPR}
+\chaptermark{科研伦理、传播与知识产权}
+\label{chap:rm-ethics}
+
+科研工作并非在真空中推进知识边界：每一次实验设计、受试者招募、数据开源、学术署名与成果传播，都直接牵涉对人类、社会、动物及自然环境的责任。本章整合课程终讲核心内容，系统梳理\textbf{挪威国家研究伦理委员会（NENT）24 条科技研究伦理准则}、\textbf{丹麦高校《良好科研传播七项原则》}以及\textbf{四大知识产权（IPR）基础与 AI/VR“伦理嵌入设计（Ethics-by-Design）”治理框架}，为工程研发与硕士论文研究提供可执行的事前合规清单。
+
+\section{NENT 科学与技术研究伦理准则（第 1–24 条）}
+
+科研伦理（Research Ethics）是指构成并规范科学活动的一系列价值理念、行为准则与制度安排\cite{nent2016guidelines}。在自然科学与工程技术领域，其两条核心基石分别是\textbf{追求真理（Search for Truth）}，以及\textbf{对人、社会与自然（含实验动物及生态环境）负责}。表~\ref{tbl:rm-nent-24} 将 NENT 准则的 24 条细则归纳为 10 个核心维度，覆盖从立项动机到成果传播与举报机制的科研全生命周期。
+
+\begin{longtblr}[
+  caption = {挪威 NENT 科学与技术研究伦理 24 条准则体系总览 / NENT 24 Guidelines Overview},
+  label = {tbl:rm-nent-24},
+]{
+  colspec = {Q[l,wd=2.9cm] Q[l,wd=1.6cm] X[1.8,l]},
+}
+\toprule
+准则维度 & 条款范围 & 核心规范与工程/科研实操要求\cite{nent2016guidelines} \\
+\midrule
+1. 科研的社会角色 & 第 1–4 条 & \textbf{人权与社会福祉}：不违背国际人权公约，最小化负面影响并合理使用社会资源；\textbf{公共讨论与可持续发展}：参与公共议题讨论，兼顾经济、社会与环境三重可持续；\textbf{全球正义}：不加剧全球不平等，公平分担风险与收益，知识原则上向所有人开放 \\
+2. 科学诚信、问责与开放 & 第 5–8 条 & \textbf{严禁学术不端（FFP）}：杜绝篡改（Falsify）、捏造（Fabricate）与剽窃（Plagiarise），规范引用以确保可追溯可验证；\textbf{署名合作}：预先明确协作分工与合著框架；\textbf{开放科学}：遵循“尽可能开放、必要时封闭”原则，发表后按 \textbf{FAIR 原则}（可发现、可访问、可互操作、可重用）公开数据与代码；\textbf{合规性}：遵守国内外安全伦理法规，跨国项目须审视当地伦理正当性 \\
+3. 不确定性、风险与预防 & 第 9–10 条 & \textbf{明示不确定性}：客观说明结论精度、效度边界与潜在应用风险；\textbf{预防原则（Precautionary Principle）}：当活动可能引致道德上不可接受、科学上合理但尚不确定的损害时，必须主动采取措施避免或减轻损害 \\
+4. 利益冲突与公正性 & 第 11–12 条 & \textbf{透明度}：披露资助来源、财务利益、政治/宗教/价值团体关联及个人关系，明示发言身份；\textbf{同行评审回避}：评审论文、学位申请、基金或职位时，若存在合作/竞争关系、冲突或专业边界限制，须主动声明或回避 \\
+5. 受试者保护与隐私 & 第 13–14 条 & \textbf{自愿知情同意}：确保参与者理解目标与角色、具备评估能力、无外部胁迫独立决策、自由表达意愿并有权\textbf{随时退出}（儿童与弱势群体须特别防护）；\textbf{隐私与数据生命周期}：采集前明确保存期限、共享规则与销毁/匿名化方案 \\
+6. 实验动物福利保护 & 第 15–16 条 & \textbf{内在价值与必要性}：动物是有感知与痛觉的生命，仅当结果对人、动物或环境确有重要意义时方可使用活体；\textbf{最小化扰动}：尽力降低对个体福利、种群及自然行为与生态环境的干扰 \\
+7. 其他知识载体与形式 & 第 17–18 条 & \textbf{尊重传统与地方知识}：承认经验性、地方性及原住民知识的文化与经济价值，若产生经济收益应公平分享；与相关知识持有群体开展平等对话 \\
+8. 委托研究与多方参与 & 第 19–20 条 & \textbf{研究独立性}：合作或委托项目中，研究者须保有方法选择、数据获取、结果解释与报告的独立主导权，资助方排他权必须设置明确期限并在期满后公开结果；\textbf{民主矫正}：邀请受影响用户或公民参与以提升研究相关性与公平性 \\
+9. 吹哨人 / 举报机制 & 第 21–22 条 & \textbf{举报四步评估}：研究者有权利（视情形亦有义务）举报违背伦理行为，并评估依据、举报后果、不举报后果与最佳渠道；\textbf{机构双边保护}：研究机构须建立公开透明的独立调查机制，同时保障举报人与被举报人的合法权益 \\
+10. 科研成果负责任传播 & 第 23–24 条 & \textbf{学术自由防护}：机构与学者有义务开展面向公众的定制化科普，机构须保护学者在遭遇不当反应时的学术自由；\textbf{禁用学术头衔背书}：在非自身专业领域发表公共言论时，严禁借学术头衔或机构名义为个人观点增重 \\
+\bottomrule
+\end{longtblr}
+
+在人因实验与生理数据工程（如智能穿戴、医疗传感或 VR 用户研究）中，NENT 第 10、13、14 条构成了实验能否获批并站得住脚的红线约束：
+
+\begin{conceptbox}[受试者隐私三元组（第 14 条）与预防原则（第 10 条）]
+\begin{itemize}
+  \item \textbf{保密（Confidentiality）}：通过访问控制列表与授权策略，限制“谁在何种条件下可以接触原始信息”。
+  \item \textbf{去标识化（De-identification）}：将直接标识符与业务/生理测量记录分离存放，但数据仍可通过单独保管的\textbf{映射密钥}重新关联回具体个人（对应工程中常见的伪匿名被试编号，尚未脱离受控隐私风险）。
+  \item \textbf{匿名化（Anonymity）}：彻底剥离可直接或间接推回个体的关联途径，使得在合理手段下原则上无法辨识信息源自哪位参与者。
+  \item \textbf{预防原则（Precautionary Principle）}：在 AI 决策、传感干预与神经人因等尚未形成完全确定性长期证据的前沿领域，只要潜在危害在科学上具有合理依据（Scientifically plausible）且道德上不可接受，就必须在设计端前置安全护栏，而不能以“尚无确凿反证”为由放任风险扩散。
+\end{itemize}
+\end{conceptbox}
+
+图~\ref{fig:rm-ethics-governance} 展示了将上述 24 条准则串联为四层联动治理闭环的工程视角。
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.85cm and 0.7cm,
+  eth/.style={draw=PrimaryColor, fill=BoxBgLight, rounded corners=3pt, text width=6.15cm, minimum height=1.35cm, align=center, font=\footnotesize},
+  arr/.style={-{Stealth[length=2.1mm]}, thick, PrimaryColor}
+]
+  \node[eth] (e1) {\textbf{1. 社会使命与预防边界（Art. 1--4, 9--10）}\\人权公约与可持续约束 $\cdot$ 全球正义\\明示不确定性与风险 $\cdot$ 预防原则护栏};
+  \node[eth, right=of e1] (e2) {\textbf{2. 诚信透明与 FAIR 开放（Art. 5--8, 11--12）}\\零容忍 FFP 与规范引用 $\cdot$ 利益冲突披露\\“尽开必闭”与 FAIR 数据代码共享};
+  \node[eth, below=of e2] (e3) {\textbf{3. 主体权益与多元尊重（Art. 13--18）}\\自愿知情与随时退出权 $\cdot$ 隐私三元组防线\\动物福利最小扰动 $\cdot$ 传统知识对话共享};
+  \node[eth, below=of e1] (e4) {\textbf{4. 自治监督与成果治理（Art. 19--24, IPR）}\\研究自治与有限排他期 $\cdot$ 双边吹哨保护\\禁用非专业头衔背书 $\cdot$ IPR 合规审查};
+
+  \draw[arr] (e1.east) -- (e2.west);
+  \draw[arr] (e2.south) -- (e3.north);
+  \draw[arr] (e3.west) -- (e4.east);
+  \draw[arr] (e4.north) -- (e1.south);
+\end{tikzpicture}
+\captionof{figure}{NENT 科技科研伦理 24 条准则四层联动治理闭环}
+\label{fig:rm-ethics-governance}
+\end{center}
+
+\section{丹麦高校《良好科研传播七项原则》（Universities Denmark）}
+
+研究成果走出学术论文进入产业界与公众视野时，往往最容易因断章取义或过度简化而产生社会误导。丹麦大学联盟（Danske Universiteter）提出的\textbf{良好科研传播七项原则}（表~\ref{tbl:rm-dkuni-7}）为研究者撰写新闻稿、开源 README、科普文章及工程答辩提供了具体的表述规范\cite{dkuni2019communication}。
+
+\begin{longtblr}[
+  caption = {丹麦高校《良好科研传播七项原则》与日常写作防坑指南 / Seven Principles for Good Research Communication},
+  label = {tbl:rm-dkuni-7},
+]{
+  colspec = {Q[l,wd=3.2cm] X[1.3,l] X[1.3,l]},
+}
+\toprule
+传播原则 & 核心内涵与执行标准\cite{dkuni2019communication} & 科研与工程表达常见误区 \\
+\midrule
+1. 准确性（Correctness） & 必须如实呈现事实、统计量与客观实验结果，保证数量级、样本范围与措辞严谨一致 & 为追求传播效果而将“初步相关性”夸大成“已证实的确定性规律” \\
+2. 相关性（Relevance） & 交代研究语境、效应规模、实际重要性与原始文献引用，避免脱离尺度制造不必要恐慌或误解 & 脱离基线孤立抛出极端百分比（如只报相对风险翻倍而隐瞒极低绝对基线） \\
+3. 不确定性（Uncertainty） & 清晰说明方法条件、模型假设、局限性与置信区间/统计检验力边界，拒绝将阶段结论绝对化 & 在小样本预实验中强下显著结论，忽略版本号演进或混淆变量 \\
+4. 科学地位（Scientific Status） & 诚实标明当前成果所处成熟度（初步探索、预印本、经同行评审或学界普遍共识） & 将未经独立复现的单篇预印本工作当成行业金科玉律引述 \\
+5. 来源与署名（Origin / Authorship） & 明确划清自身原创贡献与前人文献/开源依赖的工作边界，给出精确出处 & 模糊转述他人图谱或把团队分工混写为单人全揽 \\
+6. 视角（Perspective） & 明确区分自己何时以该领域专业研究者身份发声，何时仅仅分享个人看法或一般常识 & 跨出本行专业边界发表主观评论时仍刻意强化专家光环 \\
+7. 利益冲突（Conflicts of Interest） & 主动披露资金资助方、企业合作背景、相关专利持有或商业版税等可能影响客观性的关联 & 隐瞒产品代言、资助契约或对己方技术路线有利的商用依赖关系 \\
+\bottomrule
+\end{longtblr}
+
+\section{知识产权（IPR）基础与 AI/VR 时代“伦理嵌入设计”}
+
+科研成果除学术发表外，还常涉及软件代码、硬件设计、数据集与品牌标识的权利归属。引用瑞典知识产权局（PRV）的经典划分\cite{prv_ipr}，四种主要知识产权呈现出“\textbf{三类需主动申请、一类创作即自动获得}”的鲜明分化（表~\ref{tbl:rm-prv-ipr}）。
+
+\begin{longtblr}[
+  caption = {PRV 四大知识产权类型对比 / Four Types of Intellectual Property Rights},
+  label = {tbl:rm-prv-ipr},
+]{
+  colspec = {Q[l,wd=2.8cm] X[1.3,l] X[1.4,l]},
+}
+\toprule
+知识产权类型 & 保护客体（What Is Protected） & 获取方式、保护期限与权益特性\cite{prv_ipr} \\
+\midrule
+商标（Trademark） & 品牌名称、Logo、特定配色、声音或标语等商业识别标志 & \textbf{须主动申请注册}；每次有效期 10 年，只要持续使用与续费可\textbf{无限次续展} \\
+专利（Patents） & 解决特定技术问题的创新技术方案（以技术公开换取排他权） & \textbf{须申请并经实质审查}；最长保护期通常为 \textbf{20 年}；发表论文前须先评估抢先公开对新颖性的破坏 \\
+外观设计（Designs） & 产品的独特视觉外观造型与表面图案设计 & \textbf{须申请注册}；每期 5 年，按期续展最长可达 \textbf{25 年} \\
+版权（Copyright） & 文学、艺术、摄影、论文及\textbf{软件源代码}等原创性表达作品 & \textbf{创作完成即自动获得}（无需注册）；包含可转让/许可的\textbf{财产权}，以及原则上不可放弃的\textbf{署名权（人身权）} \\
+\bottomrule
+\end{longtblr}
+
+针对当前迅速演进的人工智能与沉浸式计算交叉领域，课程拓展阅读进一步探讨了生成式 AI 与虚拟现实（VR）迈向 2030 年的合规前沿挑战\cite{kumar2026aivr}：一方面，模型依托大规模爬取语料生成的文本、图像与 3D 资产使得数字版权归属、人类作者成分界定与衍生作品训练许可边界日益模糊；另一方面，VR 空间内高精度的眼动、手势与生理电（ECG/EEG）行为轨迹构成极高敏感度的生物特征画像。对此，研究者倡导将\textbf{PRISMA 系统化合规审计}与\textbf{伦理嵌入设计（Ethics-by-Design）}前置融合进研发管线——在架构规划期即把知情同意门禁、数据最小化存储、许可证审计与版权隔离写入系统需求，而非事后补救。
+
+\begin{methodbox}[科研伦理与知识产权事前合规核查四道关（Pre-Study Ethics Gates）]
+\begin{enumerate}
+  \item \textbf{隐私与知情关}：招募前锁定“保密—去标识化—匿名化”存储生命周期与销毁节点，确认受试者无压力退出权及脆弱群体特别防护。
+  \item \textbf{预防与边界关}：高风险场景应用预防原则前置安全兜底；在报告与公开传播中坦诚披露统计不确定性、科学成熟度与个人视角边界。
+  \item \textbf{利益与合作关}：开题即明确合著顺序、开源协议及委托方的有限排他公开时限，主动申报一切财务与同行评审利益冲突。
+  \item \textbf{IPR 与洁净室关}：若成果拟申请专利，注意论文公开发表或公开仓推送对新颖性的影响；复现第三方源码时严格区分版权/许可证条款与可自由借鉴的思想抽象。
+\end{enumerate}
+\end{methodbox}
